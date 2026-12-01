@@ -69,7 +69,7 @@ Start Instacart first. Its production review takes the longest.
 1. No API key is needed for the cart link itself (`walmart.com/sc/cart/addToCart?items=<id>_<qty>&storeId=<id>`, per [walmart.io](https://walmart.io/docs/atc/v1/add-to-cart)).
 2. To earn on it, go to [affiliates.walmart.com](https://affiliates.walmart.com) → Join Now. That sends you to Impact. Create the account, find Walmart, and Apply. Decisions usually come within a day.
 3. Once approved, make a tracking link in Impact and set `WALMART_AFFILIATE_LINK`.
-4. Curate `WALMART_ITEM_IDS` in `src/libs/grocery/itemMappings.ts` (the id is the number at the end of a walmart.com product URL). Walmart shows once one is mapped.
+4. Keep `WALMART_ITEMS` in `src/libs/grocery/walmartItems.ts` current (the id is the number at the end of a walmart.com product URL). Walmart shows once one is mapped.
 5. Optional: real store ids for pickup carts come from Walmart's store locator API, which needs a separate [walmart.io](https://walmart.io) account.
 
 ## GitHub Actions

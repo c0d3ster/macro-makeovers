@@ -23,6 +23,8 @@ export type HandoffLine = {
   searchTerm: string
   // Whole packs to buy. Items priced by weight round up to whole pounds.
   packCount: number
+  // The packs by size, like 1 × "16 oz tub" and 1 × "8 oz tub", for grocers with an id per size
+  packs: { pack: string; count: number }[]
   // Pounds to buy, for items priced by weight
   pounds?: number
   measures: HandoffMeasure[]

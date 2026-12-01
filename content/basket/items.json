@@ -1817,5 +1817,61 @@
     "section": "dairy",
     "priceSource": "W",
     "isEstimate": true
+  },
+  {
+    "key": "bacon_center",
+    "name": "Hormel Black Label center cut bacon",
+    "pack": "12 oz pack (~15 slices)",
+    "packQuantity": 15,
+    "unit": "slice",
+    "price": 5.97,
+    "section": "meat",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": true,
+    "pricedOn": "2026-11-19"
+  },
+  {
+    "key": "cream_cheese_lf",
+    "name": "Philadelphia 1/3 less fat cream cheese spread",
+    "pack": "8 oz tub",
+    "packQuantity": 8,
+    "unit": "oz",
+    "price": 3.47,
+    "section": "dairy",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": true,
+    "pricedOn": "2026-11-19"
+  },
+  {
+    "key": "grass_fed_sirloin",
+    "name": "Grass-fed top sirloin steak (Marketside)",
+    "pack": "per lb",
+    "packQuantity": 1,
+    "unit": "lb",
+    "price": 14.93,
+    "section": "meat",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": true,
+    "pricedOn": "2026-11-18"
+  },
+  {
+    "key": "jasmine_rice",
+    "name": "Jasmine rice",
+    "pack": "2 lb bag",
+    "packQuantity": 32,
+    "unit": "oz",
+    "price": 2.97,
+    "section": "pantry",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "X",
+    "isEstimate": true,
+    "pricedOn": "2026-11-17"
   }
 ]

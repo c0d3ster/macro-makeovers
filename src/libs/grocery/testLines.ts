@@ -6,6 +6,7 @@ export const testLine = (key: string, overrides: Partial<HandoffLine> = {}): Han
   name: `${key} name`,
   searchTerm: `${key} term`,
   packCount: 1,
+  packs: [{ pack: '16 oz tub', count: 1 }],
   measures: [{ quantity: 16, unit: 'oz' }],
   display: '1 × 16 oz tub',
   ...overrides,
