@@ -6,7 +6,7 @@ type SmallOrderFee = { minimum: number; fee: number }
 
 // Pickup fees on orders under each grocer's minimum, checked 2026-12-02. Kroger's holds across
 // its banners, Harris Teeter included. Instacart's fees vary by store, so it has none here.
-export const SMALL_ORDER_FEES: Partial<Record<GrocerId, SmallOrderFee>> = {
+const SMALL_ORDER_FEES: Partial<Record<GrocerId, SmallOrderFee>> = {
   walmart: { minimum: 35, fee: 6.99 },
   kroger: { minimum: 35, fee: 4.95 },
 }
