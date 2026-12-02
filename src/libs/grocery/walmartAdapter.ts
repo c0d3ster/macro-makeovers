@@ -35,7 +35,7 @@ const cartEntriesFor = (line: HandoffLine, item: WalmartItem): CartEntry[] => {
 const toItemsParam = (entries: CartEntry[]): string => {
   const totals = new Map<string, number>()
   entries.forEach(({ id, quantity }) => totals.set(id, (totals.get(id) ?? 0) + quantity))
-  return [...totals].map(([id, quantity]) => `${id}_${quantity}`).join(',')
+  return Array.from(totals, ([id, quantity]) => `${id}_${quantity}`).join(',')
 }
 
 // Walmart's add-to-cart service: a plain link that fills a Walmart cart, with no sign-in on our
