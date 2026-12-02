@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 import type { GroceryHandoffOptionsQuery } from '@/graphql/generated/graphql'
+import type { BasketLine } from '@/libs/basket'
 import type { GrocerId } from '@/libs/grocery'
 
 import {
@@ -16,7 +17,16 @@ import {
 import { GrocerChoice, HandoffSummary } from '@/components/molecules'
 import { Grocer } from '@/graphql/generated/graphql'
 import { track } from '@/libs/analytics'
-import { ESTIMATE_NOTE, GROCER_IDS, GROCERS, isZip } from '@/libs/grocery'
+import { formatMoney } from '@/libs/basket'
+import {
+  ESTIMATE_NOTE,
+  estimateWalmartCart,
+  GROCER_IDS,
+  GROCERS,
+  isZip,
+  WALMART_ORDER_MINIMUM,
+  WALMART_SMALL_ORDER_FEE,
+} from '@/libs/grocery'
 import { useBasket } from '@/providers'
 
 type Options = GroceryHandoffOptionsQuery['groceryHandoffOptions']
@@ -104,11 +114,36 @@ const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   </div>
 )
 
-type PickerProps = {
-  options: Options
+// The Walmart cart before fees, and how far it is from skipping the small-order fee
+const WalmartEstimateNote = ({
+  lines,
+  checked,
+}: {
+  lines: readonly BasketLine[]
+  checked: ReadonlySet<string>
+}): ReactElement => {
+  const { subtotal, shortBy } = estimateWalmartCart(lines, checked)
+  const minimum = formatMoney(WALMART_ORDER_MINIMUM)
+  const fee = formatMoney(WALMART_SMALL_ORDER_FEE)
+  const advice =
+    shortBy > 0
+      ? `Walmart adds a ${fee} fee to orders under ${minimum}. ` +
+        `Add about ${formatMoney(shortBy)} more, like another recipe, to skip it.`
+      : `That clears Walmart's ${minimum} minimum, so there's no small-order fee.`
+  return (
+    <p className='text-sm text-text-muted'>
+      Estimated Walmart cart:{' '}
+      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. {advice}
+    </p>
+  )
 }
 
-const GrocerPicker = ({ options }: PickerProps): ReactElement => {
+type PickerProps = {
+  options: Options
+  lines: readonly BasketLine[]
+}
+
+const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const { entries, includePantry, checked } = useBasket()
   const [findStores, storesQuery] = useGroceryStores()
   const [sendBasket, sendState] = useSendBasketToGrocer()
@@ -253,6 +288,8 @@ const GrocerPicker = ({ options }: PickerProps): ReactElement => {
         </p>
       )}
 
+      {grocer === 'walmart' && <WalmartEstimateNote lines={lines} checked={checked} />}
+
       {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
       <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
 
@@ -299,7 +336,7 @@ const GrocerPicker = ({ options }: PickerProps): ReactElement => {
 
 // "Send to cart" (PRD 02 phase 4): a paid feature that hands the basket to the member's grocer. While
 // the feature is off or no grocer has keys, it stays the placeholder it was before.
-export const SendToCart = (): ReactElement => {
+export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactElement => {
   const { data } = useGroceryHandoffOptions()
   const [isOpen, setIsOpen] = useState(false)
   const options = data?.groceryHandoffOptions
@@ -322,7 +359,7 @@ export const SendToCart = (): ReactElement => {
       </button>
       {isOpen &&
         (options.hasPaidAccess ? (
-          <GrocerPicker options={options} />
+          <GrocerPicker options={options} lines={lines} />
         ) : (
           <UpgradePrompt signedIn={options.signedIn} />
         ))}
