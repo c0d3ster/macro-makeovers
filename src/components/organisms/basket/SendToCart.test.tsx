@@ -70,7 +70,7 @@ describe('SendToCart', () => {
     expect(screen.getByText(/coming with the paid plan/)).toBeInTheDocument()
   })
 
-  it('estimates the Walmart cart and flags the small-order fee', () => {
+  it('flags the Walmart small-order fee only under the minimum', () => {
     mocks.options = options({
       grocers: [{ grocer: Grocer.Walmart, connected: true }],
       defaultGrocer: Grocer.Walmart,
@@ -82,9 +82,17 @@ describe('SendToCart', () => {
     ])
 
     expect(screen.getByText('$20.00')).toBeInTheDocument()
-    expect(
-      screen.getByText(/fee to orders under \$35\.00\. Add about \$15\.00 more/)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
+  })
+
+  it('says nothing about the Walmart fee at or over the minimum', () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    renderSendToCart([{ key: 'eggs', cost: 35 } as BasketLine])
+
+    expect(screen.queryByText(/Estimated Walmart cart/)).not.toBeInTheDocument()
   })
 
   it('shows free members the upgrade prompt, not the picker', () => {

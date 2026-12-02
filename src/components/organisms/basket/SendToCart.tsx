@@ -114,26 +114,24 @@ const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   </div>
 )
 
-// The Walmart cart before fees, and how far it is from skipping the small-order fee
-const WalmartEstimateNote = ({
+// Under Walmart's minimum, the cart estimate and how much more skips the small-order fee.
+// At or over it there's no fee, so nothing shows.
+const WalmartFeeNote = ({
   lines,
   checked,
 }: {
   lines: readonly BasketLine[]
   checked: ReadonlySet<string>
-}): ReactElement => {
+}): ReactElement | null => {
   const { subtotal, shortBy } = estimateWalmartCart(lines, checked)
-  const minimum = formatMoney(WALMART_ORDER_MINIMUM)
-  const fee = formatMoney(WALMART_SMALL_ORDER_FEE)
-  const advice =
-    shortBy > 0
-      ? `Walmart adds a ${fee} fee to orders under ${minimum}. ` +
-        `Add about ${formatMoney(shortBy)} more, like another recipe, to skip it.`
-      : `That clears Walmart's ${minimum} minimum, so there's no small-order fee.`
+  if (shortBy === 0) return null
   return (
     <p className='text-sm text-text-muted'>
       Estimated Walmart cart:{' '}
-      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. {advice}
+      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. Walmart adds a{' '}
+      {formatMoney(WALMART_SMALL_ORDER_FEE)} fee to orders under{' '}
+      {formatMoney(WALMART_ORDER_MINIMUM)}. Add about {formatMoney(shortBy)} more, like another
+      recipe, to skip it.
     </p>
   )
 }
@@ -288,7 +286,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
         </p>
       )}
 
-      {grocer === 'walmart' && <WalmartEstimateNote lines={lines} checked={checked} />}
+      {grocer === 'walmart' && <WalmartFeeNote lines={lines} checked={checked} />}
 
       {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
       <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
