@@ -9,7 +9,7 @@ import { WALMART_ITEMS } from './walmartItems'
 export const WALMART_ORDER_MINIMUM = 35
 export const WALMART_SMALL_ORDER_FEE = 6.99
 
-export type WalmartEstimate = {
+type WalmartEstimate = {
   // Whole packs of the lines Walmart can take, at our price book's prices
   subtotal: number
   // How far the subtotal is under the minimum. Zero once it clears it.
