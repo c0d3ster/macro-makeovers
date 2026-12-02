@@ -177,6 +177,9 @@ The member chooses where to shop instead of us picking one service for everyone.
   size and pounds per unit for items priced by weight. Test that the link lands in the grocery
   cart (not ship-to-home) so fresh and frozen items can be ordered, then recheck the map now and
   then for discontinued items.
+- Fees: Walmart ($6.99) and Kroger-family stores, Harris Teeter included ($4.95), charge a pickup
+  fee under $35 (checked 2026-12-02, `cartEstimate.ts`). The picker shows the estimated cart and
+  the gap under the minimum; a Kroger send also shows the store's own total for what went in.
 - All: link the upgrade prompt to the pricing page. (`checkPaidAccess` already calls
   `hasPaidAccess`.)
 

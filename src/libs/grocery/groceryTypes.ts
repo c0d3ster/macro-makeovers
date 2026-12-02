@@ -52,6 +52,8 @@ export type HandoffResult = {
   matched: HandoffLine[]
   // Lines the grocer could not take. Shown to the member, never dropped.
   unmatched: HandoffLine[]
+  // The store's own prices for what was sent, from grocers that report them (Kroger)
+  storePrices?: { total: number; unpricedCount: number }
 }
 
 // A grocer could not take the handoff for a reason the member can act on

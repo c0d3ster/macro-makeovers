@@ -20,12 +20,12 @@ import { track } from '@/libs/analytics'
 import { formatMoney } from '@/libs/basket'
 import {
   ESTIMATE_NOTE,
-  estimateWalmartCart,
+  estimateCartSubtotal,
   GROCER_IDS,
   GROCERS,
   isZip,
-  WALMART_ORDER_MINIMUM,
-  WALMART_SMALL_ORDER_FEE,
+  smallOrderShortfall,
+  WALMART_ITEMS,
 } from '@/libs/grocery'
 import { useBasket } from '@/providers'
 
@@ -38,6 +38,8 @@ type Handoff = {
   url: string
   matchedCount: number
   unmatched: readonly { key: string; name: string; display: string }[]
+  storeTotal?: number | null
+  unpricedCount: number
 }
 
 // The GraphQL enum uses the names (Kroger), the lib uses ids (kroger)
@@ -114,24 +116,31 @@ const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   </div>
 )
 
-// Under Walmart's minimum, the cart estimate and how much more skips the small-order fee.
-// At or over it there's no fee, so nothing shows.
-const WalmartFeeNote = ({
+// Walmart only takes the items we've mapped. Kroger searches the store for every line.
+const takesFor = (grocer: GrocerId): ((key: string) => boolean) | undefined =>
+  grocer === 'walmart' ? (key) => Boolean(WALMART_ITEMS[key]) : undefined
+
+// Under the grocer's minimum, the cart estimate and how much more skips its small-order fee.
+// At or over it, or for a grocer without one, nothing shows.
+const SmallOrderNote = ({
+  grocer,
   lines,
   checked,
 }: {
+  grocer: GrocerId
   lines: readonly BasketLine[]
   checked: ReadonlySet<string>
 }): ReactElement | null => {
-  const { subtotal, shortBy } = estimateWalmartCart(lines, checked)
-  if (shortBy === 0) return null
+  const subtotal = estimateCartSubtotal(lines, checked, takesFor(grocer))
+  const shortfall = smallOrderShortfall(grocer, subtotal)
+  if (!shortfall || subtotal === 0) return null
+  const { name } = GROCERS[grocer]
   return (
     <p className='text-sm text-text-muted'>
-      Estimated Walmart cart:{' '}
-      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. Walmart adds a{' '}
-      {formatMoney(WALMART_SMALL_ORDER_FEE)} fee to orders under{' '}
-      {formatMoney(WALMART_ORDER_MINIMUM)}. Add about {formatMoney(shortBy)} more, like another
-      recipe, to skip it.
+      Estimated {name} cart:{' '}
+      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. {name} adds a{' '}
+      {formatMoney(shortfall.fee)} fee to orders under {formatMoney(shortfall.minimum)}. Add about{' '}
+      {formatMoney(shortfall.shortBy)} more, like another recipe, to skip it.
     </p>
   )
 }
@@ -286,7 +295,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
         </p>
       )}
 
-      {grocer === 'walmart' && <WalmartFeeNote lines={lines} checked={checked} />}
+      {grocer && <SmallOrderNote grocer={grocer} lines={lines} checked={checked} />}
 
       {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
       <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
@@ -312,6 +321,8 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
           url={handoff.url}
           matchedCount={handoff.matchedCount}
           unmatched={handoff.unmatched}
+          storeTotal={handoff.storeTotal}
+          unpricedCount={handoff.unpricedCount}
         />
       )}
       {failure && (

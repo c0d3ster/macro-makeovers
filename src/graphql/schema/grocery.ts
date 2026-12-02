@@ -1,4 +1,4 @@
-import { Field, InputType, Int, ObjectType, registerEnumType } from 'type-graphql'
+import { Field, Float, InputType, Int, ObjectType, registerEnumType } from 'type-graphql'
 
 // Values match GrocerId in src/libs/grocery
 export enum Grocer {
@@ -146,4 +146,12 @@ export class GroceryHandoff {
   // Lines the grocer could not take, shown to the member
   @Field(() => [HandoffLineResult])
   unmatched!: HandoffLineResult[]
+
+  // What the sent items cost at the member's store, from grocers that report prices (Kroger)
+  @Field(() => Float, { nullable: true })
+  storeTotal?: number | null
+
+  // Sent items the store listed no price for, left out of storeTotal
+  @Field(() => Int)
+  unpricedCount!: number
 }

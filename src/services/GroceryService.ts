@@ -206,6 +206,8 @@ export class GroceryService {
         url: result.url,
         matchedCount: result.matched.length,
         unmatched: result.unmatched.map(({ key, name, display }) => ({ key, name, display })),
+        storeTotal: result.storePrices?.total ?? null,
+        unpricedCount: result.storePrices?.unpricedCount ?? 0,
       }
     } catch (error) {
       const code = error instanceof HandoffError ? error.code : 'INTERNAL'

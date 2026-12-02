@@ -85,6 +85,15 @@ describe('SendToCart', () => {
     expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
   })
 
+  it('flags Kroger\'s small-order fee too', () => {
+    mocks.options = options({ defaultGrocer: Grocer.Kroger })
+    renderSendToCart([{ key: 'eggs', cost: 30 } as BasketLine])
+
+    expect(screen.getByText(/Estimated Kroger cart/)).toHaveTextContent(
+      'Kroger adds a $4.95 fee to orders under $35.00. Add about $5.00 more'
+    )
+  })
+
   it('says nothing about the Walmart fee at or over the minimum', () => {
     mocks.options = options({
       grocers: [{ grocer: Grocer.Walmart, connected: true }],

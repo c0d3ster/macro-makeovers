@@ -52,6 +52,8 @@ export const SEND_BASKET_TO_GROCER = gql`
         name
         display
       }
+      storeTotal
+      unpricedCount
     }
   }
 `
