@@ -3,13 +3,25 @@ import { describe, expect, it } from 'vitest'
 import { testLine } from './testLines'
 import { createWalmartAdapter } from './walmartAdapter'
 
-const ITEM_IDS = { eggs: '111', milk: '222' }
+const ITEMS = {
+  eggs: { id: '111', sizes: { '12 ct': '112' } },
+  milk: { id: '222' },
+  chicken: { id: '333', lbPerUnit: 3 },
+}
+
+const itemsParam = async (...lines: ReturnType<typeof testLine>[]): Promise<string | null> => {
+  const { url } = await createWalmartAdapter({ items: ITEMS }).handoff({ lines })
+  return new URL(url).searchParams.get('items')
+}
 
 describe('createWalmartAdapter', () => {
   it('builds an add-to-cart link with item ids, pack counts and the store', async () => {
-    const adapter = createWalmartAdapter({ itemIds: ITEM_IDS })
+    const adapter = createWalmartAdapter({ items: ITEMS })
     const result = await adapter.handoff({
-      lines: [testLine('eggs', { packCount: 2 }), testLine('milk')],
+      lines: [
+        testLine('eggs', { packCount: 2, packs: [{ pack: '6 ct', count: 2 }] }),
+        testLine('milk'),
+      ],
       storeId: '5260',
     })
     const url = new URL(result.url)
@@ -20,8 +32,26 @@ describe('createWalmartAdapter', () => {
     expect(result.unmatched).toEqual([])
   })
 
+  it('buys each pack size under its own id', async () => {
+    const line = testLine('eggs', {
+      packCount: 2,
+      packs: [
+        { pack: '12 ct', count: 1 },
+        { pack: '6 ct', count: 1 },
+      ],
+    })
+
+    expect(await itemsParam(line)).toBe('112_1,111_1')
+  })
+
+  it('buys enough Walmart packs to cover items priced by weight', async () => {
+    const line = testLine('chicken', { packCount: 4, pounds: 3.5, packs: [] })
+
+    expect(await itemsParam(line)).toBe('333_2')
+  })
+
   it('returns lines without an item id as unmatched', async () => {
-    const adapter = createWalmartAdapter({ itemIds: ITEM_IDS })
+    const adapter = createWalmartAdapter({ items: ITEMS })
     const result = await adapter.handoff({ lines: [testLine('eggs'), testLine('cilantro')] })
 
     expect(result.matched.map(({ key }) => key)).toEqual(['eggs'])
@@ -30,7 +60,7 @@ describe('createWalmartAdapter', () => {
 
   it('wraps the link in the affiliate link when one is set', async () => {
     const adapter = createWalmartAdapter({
-      itemIds: ITEM_IDS,
+      items: ITEMS,
       affiliateLink: 'https://goto.walmart.com/c/1/2/3',
     })
     const { url } = await adapter.handoff({ lines: [testLine('eggs')] })
@@ -43,7 +73,7 @@ describe('createWalmartAdapter', () => {
   })
 
   it('fails when nothing is mapped yet', async () => {
-    const adapter = createWalmartAdapter({ itemIds: {} })
+    const adapter = createWalmartAdapter({ items: {} })
 
     await expect(adapter.handoff({ lines: [testLine('eggs')] })).rejects.toMatchObject({
       code: 'GROCER_NO_MATCHES',

@@ -14,19 +14,29 @@ const CREDENTIALS = { clientId: 'id', clientSecret: 'secret', baseUrl: BASE }
 
 type Routes = {
   products?: Record<string, string | undefined>
+  // Store prices by search term
+  prices?: Record<string, { regular: number; promo: number }>
   cartStatus?: number
   chain?: string
 }
 
 // Answers Kroger's token, product, location and cart calls like the real API
-const krogerFetch = ({ products = {}, cartStatus = 204, chain = 'RALPHS' }: Routes = {}) =>
+const krogerFetch = ({
+  products = {},
+  prices = {},
+  cartStatus = 204,
+  chain = 'RALPHS',
+}: Routes = {}) =>
   mockFetch((url, init) => {
     const { pathname, searchParams } = new URL(url)
     if (pathname === '/v1/connect/oauth2/token')
       return { body: { access_token: 'app-token', expires_in: 1800 } }
     if (pathname === '/v1/products') {
-      const upc = products[searchParams.get('filter.term') ?? '']
-      return { body: { data: upc ? [{ upc, description: 'x' }] : [] } }
+      const term = searchParams.get('filter.term') ?? ''
+      const upc = products[term]
+      const price = prices[term]
+      const items = price ? [{ price }] : []
+      return { body: { data: upc ? [{ upc, description: 'x', items }] : [] } }
     }
     if (pathname === '/v1/locations')
       return {
@@ -84,6 +94,23 @@ describe('createKrogerAdapter', () => {
         { upc: '0001111041700', quantity: 1, modality: 'PICKUP' },
       ],
     })
+  })
+
+  it('totals the store prices of what it sent, sale prices first', async () => {
+    const { adapter } = setup({
+      products: { 'eggs term': '1', 'milk term': '2', 'cheese term': '3' },
+      prices: {
+        'eggs term': { regular: 2.5, promo: 0 },
+        'milk term': { regular: 4, promo: 3.5 },
+      },
+    })
+
+    const result = await adapter.handoff({
+      lines: [testLine('eggs', { packCount: 2 }), testLine('milk'), testLine('cheese')],
+      storeId: 's',
+    })
+
+    expect(result.storePrices).toEqual({ total: 8.5, unpricedCount: 1 })
   })
 
   it('gets the app token once and reuses it', async () => {

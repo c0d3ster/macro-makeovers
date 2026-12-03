@@ -26,6 +26,7 @@ export const toHandoffLines = (
         name: item.name,
         searchTerm: searchTermFor(key, item),
         packCount,
+        packs: purchases.map(({ size, count }) => ({ pack: size.pack, count })),
         ...(pounds !== undefined ? { pounds } : {}),
         measures: measuresFor(purchases, packCount, pounds),
         display: describePurchase(line),

@@ -107,7 +107,9 @@ export type GroceryHandoff = {
   readonly __typename?: 'GroceryHandoff';
   readonly grocer: Grocer;
   readonly matchedCount: Scalars['Int']['output'];
+  readonly storeTotal?: Maybe<Scalars['Float']['output']>;
   readonly unmatched: ReadonlyArray<HandoffLineResult>;
+  readonly unpricedCount: Scalars['Int']['output'];
   readonly url: Scalars['String']['output'];
 };
 
@@ -449,7 +451,7 @@ export type SendBasketToGrocerMutationVariables = Exact<{
 }>;
 
 
-export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }> } };
+export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }>, readonly storeTotal?: number | null, readonly unpricedCount: number } };
 
 export type ImportRecipeMutationVariables = Exact<{
   recipe: Scalars['JSON']['input'];
@@ -841,6 +843,8 @@ export const SendBasketToGrocerDocument = gql`
       name
       display
     }
+    storeTotal
+    unpricedCount
   }
 }
     `;

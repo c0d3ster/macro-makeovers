@@ -165,7 +165,7 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
 
       <ShoppingList lines={totals.lines} recipes={recipes} />
 
-      <SendToCart />
+      <SendToCart lines={totals.lines} />
 
       <p className='text-sm text-text-muted'>
         Costs are estimates from the lowest prices found at national chains on{' '}

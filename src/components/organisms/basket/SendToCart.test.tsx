@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { BasketLine } from '@/libs/basket'
+
 import { Grocer } from '@/graphql/generated/graphql'
 import { BASKET_STORAGE_KEY } from '@/libs/basket'
 import { BasketProvider } from '@/providers'
@@ -39,10 +41,10 @@ const options = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const renderSendToCart = (): void => {
+const renderSendToCart = (lines: BasketLine[] = []): void => {
   render(
     <BasketProvider>
-      <SendToCart />
+      <SendToCart lines={lines} />
     </BasketProvider>
   )
   fireEvent.click(screen.getByRole('button', { name: 'Send to cart' }))
@@ -66,6 +68,40 @@ describe('SendToCart', () => {
     renderSendToCart()
 
     expect(screen.getByText(/coming with the paid plan/)).toBeInTheDocument()
+  })
+
+  it('flags the Walmart small-order fee only under the minimum', () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    // Pollo asado isn't sold at Walmart, so it stays out of the estimate
+    renderSendToCart([
+      { key: 'eggs', cost: 20 } as BasketLine,
+      { key: 'pollo_asado', cost: 15 } as BasketLine,
+    ])
+
+    expect(screen.getByText('$20.00')).toBeInTheDocument()
+    expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
+  })
+
+  it('flags Kroger\'s small-order fee too', () => {
+    mocks.options = options({ defaultGrocer: Grocer.Kroger })
+    renderSendToCart([{ key: 'eggs', cost: 30 } as BasketLine])
+
+    expect(screen.getByText(/Estimated Kroger cart/)).toHaveTextContent(
+      'Kroger adds a $4.95 fee to orders under $35.00. Add about $5.00 more'
+    )
+  })
+
+  it('says nothing about the Walmart fee at or over the minimum', () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    renderSendToCart([{ key: 'eggs', cost: 35 } as BasketLine])
+
+    expect(screen.queryByText(/Estimated Walmart cart/)).not.toBeInTheDocument()
   })
 
   it('shows free members the upgrade prompt, not the picker', () => {

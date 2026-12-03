@@ -5,11 +5,11 @@ import type { GrocerAdapter, GrocerId } from './groceryTypes'
 import type { KrogerClient, KrogerCredentials } from './krogerApi'
 
 import { createInstacartAdapter, INSTACART_PRODUCTION_URL } from './instacartAdapter'
-import { WALMART_ITEM_IDS } from './itemMappings'
 import { createKrogerAdapter } from './krogerAdapter'
 import { createKrogerClient, KROGER_API_URL } from './krogerApi'
 import { getKrogerMemberToken } from './krogerSession'
 import { createWalmartAdapter } from './walmartAdapter'
+import { WALMART_ITEMS } from './walmartItems'
 
 // Server only: reads the grocer keys from the environment. A grocer is offered once its keys are
 // set, so with none set the basket keeps its placeholder.
@@ -34,7 +34,7 @@ export const availableGrocers = (): GrocerId[] => {
   const grocers: GrocerId[] = []
   if (krogerCredentials() && groceryTokenSecret()) grocers.push('kroger')
   // Walmart can't take a single line until its item ids are curated
-  if (Object.keys(WALMART_ITEM_IDS).length > 0) grocers.push('walmart')
+  if (Object.keys(WALMART_ITEMS).length > 0) grocers.push('walmart')
   if (Env.INSTACART_API_KEY) grocers.push('instacart')
   return grocers
 }

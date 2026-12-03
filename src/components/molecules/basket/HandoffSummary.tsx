@@ -2,6 +2,9 @@ import type { ReactElement } from 'react'
 
 import type { GrocerInfo } from '@/libs/grocery'
 
+import { formatMoney } from '@/libs/basket'
+import { smallOrderShortfall } from '@/libs/grocery'
+
 type UnmatchedLine = {
   key: string
   name: string
@@ -13,6 +16,37 @@ type HandoffSummaryProps = {
   url: string
   matchedCount: number
   unmatched: readonly UnmatchedLine[]
+  // What the sent items cost at the member's store, from grocers that report prices
+  storeTotal?: number | null
+  unpricedCount?: number
+}
+
+// The store's total for what was sent, and the small-order fee if it falls under the minimum
+const StoreTotal = ({
+  info,
+  total,
+  unpricedCount,
+}: {
+  info: GrocerInfo
+  total: number
+  unpricedCount: number
+}): ReactElement => {
+  const shortfall = smallOrderShortfall(info.id, total)
+  const unpriced =
+    unpricedCount > 0
+      ? `, plus ${unpricedCount} ${unpricedCount === 1 ? 'item' : 'items'} with no listed price`
+      : ''
+  return (
+    <p className='text-sm text-text-muted'>
+      At your store these come to about{' '}
+      <span className='font-semibold text-text'>{formatMoney(total)}</span>
+      {unpriced}.
+      {shortfall &&
+        ` ${info.name} adds a ${formatMoney(shortfall.fee)} fee under ` +
+          `${formatMoney(shortfall.minimum)}, so add about ${formatMoney(shortfall.shortBy)} ` +
+          `more in your cart to skip it.`}
+    </p>
+  )
 }
 
 // What a send did: a link to the grocer, and every line it couldn't take (never dropped quietly)
@@ -21,11 +55,16 @@ export const HandoffSummary = ({
   url,
   matchedCount,
   unmatched,
+  storeTotal,
+  unpricedCount = 0,
 }: HandoffSummaryProps): ReactElement => (
   <div role='status' className='flex flex-col gap-3 rounded-lg border border-primary/40 p-3'>
     <p className='text-text'>
       {matchedCount} {matchedCount === 1 ? 'item' : 'items'} sent to {info.name}.
     </p>
+    {typeof storeTotal === 'number' && (
+      <StoreTotal info={info} total={storeTotal} unpricedCount={unpricedCount} />
+    )}
     <a
       href={url}
       target='_blank'

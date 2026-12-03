@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 import type { GroceryHandoffOptionsQuery } from '@/graphql/generated/graphql'
+import type { BasketLine } from '@/libs/basket'
 import type { GrocerId } from '@/libs/grocery'
 
 import {
@@ -16,7 +17,16 @@ import {
 import { GrocerChoice, HandoffSummary } from '@/components/molecules'
 import { Grocer } from '@/graphql/generated/graphql'
 import { track } from '@/libs/analytics'
-import { ESTIMATE_NOTE, GROCER_IDS, GROCERS, isZip } from '@/libs/grocery'
+import { formatMoney } from '@/libs/basket'
+import {
+  ESTIMATE_NOTE,
+  estimateCartSubtotal,
+  GROCER_IDS,
+  GROCERS,
+  isZip,
+  smallOrderShortfall,
+  WALMART_ITEMS,
+} from '@/libs/grocery'
 import { useBasket } from '@/providers'
 
 type Options = GroceryHandoffOptionsQuery['groceryHandoffOptions']
@@ -28,6 +38,8 @@ type Handoff = {
   url: string
   matchedCount: number
   unmatched: readonly { key: string; name: string; display: string }[]
+  storeTotal?: number | null
+  unpricedCount: number
 }
 
 // The GraphQL enum uses the names (Kroger), the lib uses ids (kroger)
@@ -104,11 +116,41 @@ const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   </div>
 )
 
-type PickerProps = {
-  options: Options
+// Walmart only takes the items we've mapped. Kroger searches the store for every line.
+const takesFor = (grocer: GrocerId): ((key: string) => boolean) | undefined =>
+  grocer === 'walmart' ? (key) => Boolean(WALMART_ITEMS[key]) : undefined
+
+// Under the grocer's minimum, the cart estimate and how much more skips its small-order fee.
+// At or over it, or for a grocer without one, nothing shows.
+const SmallOrderNote = ({
+  grocer,
+  lines,
+  checked,
+}: {
+  grocer: GrocerId
+  lines: readonly BasketLine[]
+  checked: ReadonlySet<string>
+}): ReactElement | null => {
+  const subtotal = estimateCartSubtotal(lines, checked, takesFor(grocer))
+  const shortfall = smallOrderShortfall(grocer, subtotal)
+  if (!shortfall || subtotal === 0) return null
+  const { name } = GROCERS[grocer]
+  return (
+    <p className='text-sm text-text-muted'>
+      Estimated {name} cart:{' '}
+      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. {name} adds a{' '}
+      {formatMoney(shortfall.fee)} fee to orders under {formatMoney(shortfall.minimum)}. Add about{' '}
+      {formatMoney(shortfall.shortBy)} more, like another recipe, to skip it.
+    </p>
+  )
 }
 
-const GrocerPicker = ({ options }: PickerProps): ReactElement => {
+type PickerProps = {
+  options: Options
+  lines: readonly BasketLine[]
+}
+
+const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const { entries, includePantry, checked } = useBasket()
   const [findStores, storesQuery] = useGroceryStores()
   const [sendBasket, sendState] = useSendBasketToGrocer()
@@ -253,6 +295,8 @@ const GrocerPicker = ({ options }: PickerProps): ReactElement => {
         </p>
       )}
 
+      {grocer && <SmallOrderNote grocer={grocer} lines={lines} checked={checked} />}
+
       {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
       <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
 
@@ -277,6 +321,8 @@ const GrocerPicker = ({ options }: PickerProps): ReactElement => {
           url={handoff.url}
           matchedCount={handoff.matchedCount}
           unmatched={handoff.unmatched}
+          storeTotal={handoff.storeTotal}
+          unpricedCount={handoff.unpricedCount}
         />
       )}
       {failure && (
@@ -299,7 +345,7 @@ const GrocerPicker = ({ options }: PickerProps): ReactElement => {
 
 // "Send to cart" (PRD 02 phase 4): a paid feature that hands the basket to the member's grocer. While
 // the feature is off or no grocer has keys, it stays the placeholder it was before.
-export const SendToCart = (): ReactElement => {
+export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactElement => {
   const { data } = useGroceryHandoffOptions()
   const [isOpen, setIsOpen] = useState(false)
   const options = data?.groceryHandoffOptions
@@ -322,7 +368,7 @@ export const SendToCart = (): ReactElement => {
       </button>
       {isOpen &&
         (options.hasPaidAccess ? (
-          <GrocerPicker options={options} />
+          <GrocerPicker options={options} lines={lines} />
         ) : (
           <UpgradePrompt signedIn={options.signedIn} />
         ))}

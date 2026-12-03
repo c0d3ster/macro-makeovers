@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { readContentCatalog } from '@/libs/basket/contentCatalog'
 
-import { measuresFor, searchTermFor, WALMART_ITEM_IDS } from './itemMappings'
+import { measuresFor, searchTermFor } from './itemMappings'
 
 // The seed price book. Items added later through the connector get the same name-made term.
 const { items: BASKET_ITEMS } = readContentCatalog()
@@ -99,13 +99,5 @@ describe('measuresFor', () => {
     expect(measuresFor([{ size: pack('clamshell'), count: 2 }], 2)).toEqual([
       { quantity: 2, unit: 'package' },
     ])
-  })
-})
-
-describe('WALMART_ITEM_IDS', () => {
-  it('only maps items the basket has', () => {
-    Object.keys(WALMART_ITEM_IDS).forEach((key) => {
-      expect(BASKET_ITEMS[key], key).toBeDefined()
-    })
   })
 })

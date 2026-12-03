@@ -131,6 +131,16 @@ type KrogerLocation = {
 type KrogerProduct = {
   upc?: string
   description?: string
+  // Prices come back only when the search is filtered to a store. promo is 0 with no sale on.
+  items?: { price?: { regular?: number; promo?: number } }[]
+}
+
+// What the product costs at the store: the sale price when there is one. Items sold by weight
+// are priced per pound.
+export const krogerShelfPrice = ({ items }: KrogerProduct): number | undefined => {
+  const { regular, promo } = items?.[0]?.price ?? {}
+  if (promo && promo > 0) return promo
+  return regular && regular > 0 ? regular : undefined
 }
 
 export type KrogerClient = {

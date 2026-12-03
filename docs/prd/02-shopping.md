@@ -9,7 +9,7 @@
 | 1 | Browser basket | Shipped (#57, #59) |
 | 2 | Basket data in the database | Shipped |
 | 3 | Account basket | Not started |
-| 4 | Send to cart | Built, shipping dark (#74). Waiting on grocer approval and Walmart item ids |
+| 4 | Send to cart | Built, shipping dark (#74). Walmart ids mapped; waiting on the Walmart cart test and Kroger keys |
 | 5 | Basket lines from recipes | Later. Needs PRD 03 phase 2 |
 
 ## Problem
@@ -173,10 +173,15 @@ The member chooses where to shop instead of us picking one service for everyone.
   to whole units.
 - Instacart: get the brand kit for the 22px logo and colors on the "Shop on Instacart" button,
   and record the flow for the production review.
-- Walmart: curate `WALMART_ITEM_IDS` in `itemMappings.ts`; Walmart is not offered until at least
-  one id is mapped. Test that the link with `storeId` fills a pickup cart.
-- All: replace the body of `checkPaidAccess` with PRD 01's `hasPaidAccess`, and link the upgrade
-  prompt to the pricing page once it exists.
+- Walmart: 124 of 128 price items are mapped in `walmartItems.ts` (2026-11-30), with ids per pack
+  size and pounds per unit for items priced by weight. Test that the link lands in the grocery
+  cart (not ship-to-home) so fresh and frozen items can be ordered, then recheck the map now and
+  then for discontinued items.
+- Fees: Walmart ($6.99) and Kroger-family stores, Harris Teeter included ($4.95), charge a pickup
+  fee under $35 (checked 2026-12-02, `cartEstimate.ts`). The picker shows the estimated cart and
+  the gap under the minimum; a Kroger send also shows the store's own total for what went in.
+- All: link the upgrade prompt to the pricing page. (`checkPaidAccess` already calls
+  `hasPaidAccess`.)
 
 ## Phase 5: Basket lines from recipes
 

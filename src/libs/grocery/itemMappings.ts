@@ -55,12 +55,6 @@ const SEARCH_TERMS: Record<string, string> = {
   red_pepper: 'crushed red pepper flakes',
 }
 
-// Walmart item ids for the add-to-cart link, by basket item key. Empty until curated: seed them
-// from Walmart's Affiliate API search once access is approved, check each by hand, and recheck
-// monthly for discontinued items (docs/grocery-services.md). Items without an id come back as
-// unmatched lines, so a partial map still hands off what it can.
-export const WALMART_ITEM_IDS: Record<string, string> = {}
-
 // "Chicken breast, boneless skinless (Kroger)" reads as "boneless skinless chicken breast":
 // the brand or store in brackets goes, and the words after the comma come first
 const termFromName = (name: string): string => {

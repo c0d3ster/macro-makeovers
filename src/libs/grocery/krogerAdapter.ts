@@ -7,6 +7,7 @@ import type {
 import type { KrogerClient } from './krogerApi'
 
 import { HandoffError } from './groceryTypes'
+import { krogerShelfPrice } from './krogerApi'
 
 // Kroger banners keep their own sites, and the member's cart shows on their banner's site.
 // Anything not listed opens kroger.com, which signs in to the same account.
@@ -80,7 +81,7 @@ export const createKrogerAdapter = ({
       product: await client.findProduct(line.searchTerm, storeId),
     }))
     const matched = found.flatMap(({ line, product }) =>
-      product?.upc ? [{ line, upc: product.upc }] : []
+      product?.upc ? [{ line, upc: product.upc, price: krogerShelfPrice(product) }] : []
     )
     const unmatched: HandoffLine[] = found
       .filter(({ product }) => !product?.upc)
@@ -98,11 +99,19 @@ export const createKrogerAdapter = ({
     // The cart link is a nicety: if the store lookup fails, kroger.com still works
     const chain = await client.storeChain(storeId).catch(() => undefined)
 
+    // The store's prices for what went in, so the member sees a total before checkout
+    const priced = matched.filter(({ price }) => price !== undefined)
+    const total = priced.reduce(
+      (sum, { line, price = 0 }) => sum + price * line.packCount,
+      0
+    )
+
     return {
       grocer: 'kroger',
       url: krogerCartUrl(chain),
       matched: matched.map(({ line }) => line),
       unmatched,
+      storePrices: { total, unpricedCount: matched.length - priced.length },
     }
   }
 

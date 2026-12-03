@@ -26,7 +26,7 @@ export const GROCERS: Record<GrocerId, GrocerInfo> = {
     summary:
       'Fills your cart at your own Kroger-family store (Ralphs, Fred Meyer, King Soopers and more).',
     feeNote:
-      'Pickup is free over $35. Same prices as in store, and your digital coupons apply.',
+      'Pickup is free over $35 ($4.95 under). Same prices as in store, and your digital coupons apply.',
     sendLabel: 'Send to my Kroger cart',
     openLabel: 'Open your Kroger cart',
     needsAccount: true,
@@ -36,7 +36,7 @@ export const GROCERS: Record<GrocerId, GrocerInfo> = {
     name: 'Walmart',
     summary: 'Fills a Walmart cart. Choose pickup at checkout.',
     feeNote:
-      'Pickup is free over $35. Prices follow the store that packs your order.',
+      'Pickup is free over $35 ($6.99 under). Prices follow the store that packs your order.',
     sendLabel: 'Send to my Walmart cart',
     openLabel: 'Open your Walmart cart',
     needsAccount: false,
