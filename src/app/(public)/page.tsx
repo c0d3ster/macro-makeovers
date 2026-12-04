@@ -96,7 +96,7 @@ const loadBasketCatalog = async (): Promise<BasketCatalog> => {
 const toBundles = (catalog: BasketCatalog, recipes: RecipeCard[]): BundleLink[] => {
   const titles = new Map(recipes.map(({ slug, title }) => [slug, title]))
   return pickDistinctBundles(
-    rankBundles(catalog, [...titles.keys()], 2, { includePantry: false }),
+    rankBundles(catalog, [...titles.keys()], 2, { neededStaples: new Set() }),
     BUNDLE_COUNT
   ).map(({ slugs, saving, comparison }) => ({
     saving,

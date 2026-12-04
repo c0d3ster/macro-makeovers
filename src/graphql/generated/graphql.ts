@@ -351,7 +351,7 @@ export type SendBasketInput = {
   readonly checked: ReadonlyArray<Scalars['String']['input']>;
   readonly entries: ReadonlyArray<BasketEntryInput>;
   readonly grocer: Grocer;
-  readonly includePantry: Scalars['Boolean']['input'];
+  readonly neededStaples: ReadonlyArray<Scalars['String']['input']>;
   readonly storeId?: InputMaybe<Scalars['String']['input']>;
   readonly storeName?: InputMaybe<Scalars['String']['input']>;
   readonly zip?: InputMaybe<Scalars['String']['input']>;

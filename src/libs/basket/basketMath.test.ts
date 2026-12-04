@@ -26,7 +26,7 @@ import { priceRecipe } from './recipePricing'
 // The seed price book and recipe lines in content/, as a fresh database holds them
 const catalog = readContentCatalog()
 const one = (slug: string): BasketEntry => recipeEntry(catalog, slug)
-const NO_PANTRY = { includePantry: false }
+const NO_PANTRY = { neededStaples: new Set<string>() }
 
 describe('seed basket data', () => {
   it('prices every item a recipe or build uses', () => {
@@ -196,11 +196,26 @@ describe('computeBasket', () => {
   it('leaves pantry staples out unless asked', () => {
     const without = computeBasket(catalog, [one('blackened-chicken-alfredo')], NO_PANTRY)
     const withPantry = computeBasket(catalog, [one('blackened-chicken-alfredo')], {
-      includePantry: true,
+      neededStaples: 'all',
     })
 
     expect(without.lines.some(({ item }) => item.pantry)).toBe(false)
     expect(withPantry.lines.some(({ item }) => item.pantry)).toBe(true)
+  })
+
+  it('buys only the staples the member needs, and lists every staple used', () => {
+    const { staples } = computeBasket(catalog, [one('blackened-chicken-alfredo')], NO_PANTRY)
+    const [first] = staples
+    if (!first) throw new Error('expected a staple')
+    const some = computeBasket(catalog, [one('blackened-chicken-alfredo')], {
+      neededStaples: new Set([first.key]),
+    })
+
+    expect(staples.every(({ item }) => item.pantry)).toBe(true)
+    expect(some.lines.filter(({ item }) => item.pantry).map(({ key }) => key)).toEqual([
+      first.key,
+    ])
+    expect(some.staples).toEqual(staples)
   })
 
   it('ignores a slug with no basket data', () => {
@@ -350,7 +365,7 @@ describe('pickDistinctBundles', () => {
 describe('shopping list', () => {
   it('groups lines by store section in walking order', () => {
     const { lines } = computeBasket(catalog, [one('turkey-taco-grillers')], {
-      includePantry: true,
+      neededStaples: 'all',
     })
     const sections = groupBySection(lines).map(({ section }) => section)
 

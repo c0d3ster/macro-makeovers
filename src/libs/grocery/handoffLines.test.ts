@@ -8,7 +8,9 @@ import { toHandoffLines } from './handoffLines'
 const catalog = readContentCatalog()
 
 const linesFor = (includePantry: boolean) =>
-  computeBasket(catalog, [recipeEntry(catalog, 'spicy-turkey-chili')], { includePantry }).lines
+  computeBasket(catalog, [recipeEntry(catalog, 'spicy-turkey-chili')], {
+    neededStaples: includePantry ? 'all' : new Set(),
+  }).lines
 
 describe('toHandoffLines', () => {
   it('sends what the basket would buy, line for line', () => {
@@ -43,7 +45,7 @@ describe('toHandoffLines', () => {
 
   it('rounds items priced by weight up to whole pounds for the cart', () => {
     const lines = computeBasket(catalog, [recipeEntry(catalog, 'spicy-turkey-chili')], {
-      includePantry: false,
+      neededStaples: new Set(),
     }).lines
     const byWeight = lines.find(({ item }) => item.pack === 'per lb')
     if (!byWeight) return

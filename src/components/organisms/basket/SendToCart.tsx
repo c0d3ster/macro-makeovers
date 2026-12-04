@@ -151,7 +151,7 @@ type PickerProps = {
 }
 
 const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
-  const { entries, includePantry, checked } = useBasket()
+  const { entries, neededStaples, checked } = useBasket()
   const [findStores, storesQuery] = useGroceryStores()
   const [sendBasket, sendState] = useSendBasketToGrocer()
 
@@ -208,7 +208,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
               ...(build ? { build } : {}),
               servings,
             })),
-            includePantry,
+            neededStaples: [...neededStaples],
             checked: [...checked],
             ...(store ? { storeId: store.id, storeName: store.name } : {}),
             ...(isZip(zip) ? { zip } : {}),

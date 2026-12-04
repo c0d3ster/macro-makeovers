@@ -18,6 +18,10 @@ type BasketProviderProps = {
 const noopSubscribe = (): (() => void) => () => {}
 
 // The basket lives in this browser. Saving it to the account comes with PRD 02 phase 3 (account basket).
+// Adds the key when it's missing and removes it when it's there
+const toggled = (keys: string[], key: string): string[] =>
+  keys.includes(key) ? keys.filter((item) => item !== key) : [...keys, key]
+
 export const BasketProvider = ({
   children,
 }: BasketProviderProps): ReactNode => {
@@ -42,7 +46,7 @@ export const BasketProvider = ({
 
     return {
       entries: basket.entries,
-      includePantry: basket.includePantry,
+      neededStaples: new Set(basket.neededStaples),
       checked: new Set(basket.checked),
       isLoaded,
       has: (slug, build) => builds.has(slug) && builds.get(slug) === build,
@@ -78,15 +82,13 @@ export const BasketProvider = ({
           ...current,
           entries: withServings(current.entries, slug, servings),
         })),
-      setIncludePantry: (include) =>
-        update((current) => ({ ...current, includePantry: include })),
-      toggleChecked: (key) =>
+      toggleNeededStaple: (key) =>
         update((current) => ({
           ...current,
-          checked: current.checked.includes(key)
-            ? current.checked.filter((item) => item !== key)
-            : [...current.checked, key],
+          neededStaples: toggled(current.neededStaples, key),
         })),
+      toggleChecked: (key) =>
+        update((current) => ({ ...current, checked: toggled(current.checked, key) })),
       clear: () => update(() => EMPTY_BASKET),
     }
   }, [basket, isLoaded, store])

@@ -5,7 +5,8 @@ import { findBasketRecipe, hasBasketRecipe } from './basketMath'
 // The basket as the browser keeps it between visits
 export type StoredBasket = {
   entries: BasketEntry[]
-  includePantry: boolean
+  // Pantry staples the member is out of, which the trip buys. The rest are assumed on hand.
+  neededStaples: string[]
   // Item keys ticked off while shopping
   checked: string[]
 }
@@ -17,12 +18,15 @@ export const MAX_SERVINGS = 24
 
 export const EMPTY_BASKET: StoredBasket = {
   entries: [],
-  includePantry: false,
+  neededStaples: [],
   checked: [],
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const toKeys = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
 
 const clampServings = (value: number): number =>
   Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(value)))
@@ -68,10 +72,8 @@ export const parseStoredBasket = (
 
   return {
     entries: toEntries(value.entries, catalog),
-    includePantry: value.includePantry === true,
-    checked: Array.isArray(value.checked)
-      ? value.checked.filter((key): key is string => typeof key === 'string')
-      : [],
+    neededStaples: toKeys(value.neededStaples),
+    checked: toKeys(value.checked),
   }
 }
 

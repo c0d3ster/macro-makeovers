@@ -170,7 +170,7 @@ describe('SendToCart', () => {
       variables: {
         input: expect.objectContaining({
           grocer: Grocer.Instacart,
-          includePantry: false,
+          neededStaples: [],
           checked: [],
           zip: '45202',
           entries: [{ slug: 'spicy-turkey-chili', servings: expect.any(Number) }],

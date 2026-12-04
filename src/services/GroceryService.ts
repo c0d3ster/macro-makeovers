@@ -174,13 +174,13 @@ export class GroceryService {
     const basket = parseStoredBasket(
       JSON.stringify({
         entries: input.entries,
-        includePantry: input.includePantry,
+        neededStaples: input.neededStaples,
         checked: input.checked,
       }),
       catalog
     )
     const { lines: basketLines } = computeBasket(catalog, basket.entries, {
-      includePantry: basket.includePantry,
+      neededStaples: new Set(basket.neededStaples),
     })
     const lines = toHandoffLines(basketLines, new Set(basket.checked))
     if (lines.length === 0)

@@ -12,7 +12,7 @@ import { GroceryResolver } from './GroceryResolver'
 const INPUT: SendBasketInput = {
   grocer: Grocer.Instacart,
   entries: [{ slug: 'spicy-turkey-chili', servings: 4 }],
-  includePantry: false,
+  neededStaples: [],
   checked: [],
 }
 
