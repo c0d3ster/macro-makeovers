@@ -12,6 +12,7 @@ import {
   RecipeForImport,
 } from '@/graphql/schema'
 import { logger } from '@/libs/Logger'
+import { RecipeNotShoppableError } from '@/libs/recipes'
 
 // Recipe writes go through the database owner's connection, which bypasses RLS, so each one
 // starts here
@@ -65,10 +66,14 @@ export class RecipeResolver {
   ): Promise<AdminRecipe> {
     await requireOwner(ctx, 'publish recipes')
 
-    const recipe = await this.recipeService.setRecipeStatus(
-      id,
-      status === PublishStatus.Published ? 'published' : 'draft'
-    )
+    const recipe = await this.recipeService
+      .setRecipeStatus(id, status === PublishStatus.Published ? 'published' : 'draft')
+      .catch((error: unknown) => {
+        if (error instanceof RecipeNotShoppableError) {
+          throw new GraphQLError(error.message, { extensions: { code: 'NOT_SHOPPABLE' } })
+        }
+        throw error
+      })
     if (!recipe) {
       throw new GraphQLError('That recipe does not exist.', {
         extensions: { code: 'NOT_FOUND' },

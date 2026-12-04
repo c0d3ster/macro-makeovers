@@ -67,7 +67,9 @@ export class GroceryResolver {
   ): Promise<GroceryHandoff> {
     const userId = await requirePaidMember(ctx)
     try {
-      return await this.groceryService.send(userId, input)
+      return await this.groceryService.send(userId, input, {
+        includeDrafts: await ctx.isOwner(),
+      })
     } catch (error) {
       throw toGraphQLError(error)
     }
