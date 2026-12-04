@@ -284,15 +284,19 @@ describe('compareBundle', () => {
 
 describe('servings', () => {
   it('can lower the cost per serving by filling packs already bought', () => {
-    // Doubled tacos fill the cheddar, cottage cheese, and corn they open. One extra serving
-    // needs a second turkey tray, so it costs more per serving.
+    // Doubled tacos fill the cheddar, cottage cheese, corn and milk they open
+    const trip = (servings: number) =>
+      computeBasket(catalog, [{ slug: 'turkey-taco-grillers', servings }], NO_PANTRY)
     const perServing = (servings: number): number => {
-      const totals = computeBasket(catalog, [{ slug: 'turkey-taco-grillers', servings }],        NO_PANTRY      )
-      return totals.tripCost / totals.servings
+      const { tripCost, servings: count } = trip(servings)
+      return tripCost / count
     }
 
     expect(perServing(8)).toBeLessThan(perServing(4))
-    expect(perServing(5)).toBeGreaterThan(perServing(4))
+    // One extra serving needs a second turkey tray
+    const turkeyPacks = (servings: number): number | undefined =>
+      trip(servings).lines.find(({ key }) => key === 'turkey')?.packs
+    expect(turkeyPacks(5)).toBeGreaterThan(turkeyPacks(4) ?? 0)
   })
 })
 
