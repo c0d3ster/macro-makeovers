@@ -292,10 +292,11 @@ describe('servings', () => {
       return tripCost / count
     }
 
-    expect(perServing(8)).toBeLessThan(perServing(4))
     // One extra serving needs a second turkey tray
     const turkeyPacks = (servings: number): number | undefined =>
       trip(servings).lines.find(({ key }) => key === 'turkey')?.packs
+
+    expect(perServing(8)).toBeLessThan(perServing(4))
     expect(turkeyPacks(5)).toBeGreaterThan(turkeyPacks(4) ?? 0)
   })
 })
