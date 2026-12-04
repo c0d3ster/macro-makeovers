@@ -81,7 +81,8 @@ Worth keeping when the real shopping list is built:
   more than the total. Treat costs as relative.
 - The page says the prices come from national chains, and each list row names
   the chain behind its price (from `priceSource`). Estimates name no store.
-- Pantry items can be left out of a trip (`pantry: true`).
+- Pantry staples (`pantry: true`) are assumed on hand. The basket lists the staples its recipes
+  use, and the member ticks the ones they're out of, which go on the list and into the cost.
 - `perishable` marks leftovers likely to be wasted, such as fresh herbs,
   spinach, avocado, mango, deli ham and prosciutto, and the Costco pollo asado.
 

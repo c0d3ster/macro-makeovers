@@ -22,7 +22,8 @@ recipe as JSON the site imports without errors. The schema is the source of trut
 2. Call `validate_recipe` with the JSON. It writes nothing and returns any field problems, plus
    each build's basket cost per serving and any `$` tier the prices disagree with.
 3. Fix what it reports, then call `import_recipe`. A new slug lands as a **draft**.
-4. Review it, generate its photo, and publish it in the site's admin. Publishing rebuilds the recipe book PDF.
+4. Review it, generate its photo, and publish it in the site's admin. Publishing needs basket lines,
+   and the owner can test the draft in the basket first. Publishing rebuilds the recipe book PDF.
 
 `import_recipe` never overwrites an existing recipe unless asked to. If the slug exists, show the
 returned diff and only retry with overwrite once the user agrees.

@@ -11,6 +11,8 @@ Drizzle transaction (`RecipeRepository`). Either every table is written or none 
   button (admin page).
 - An overwrite keeps the recipe's current status, so re-importing a published
   recipe does not take it offline.
+- Publishing needs basket lines, so the recipe can go in the basket. Before then the owner can
+  test the draft on `/basket` and in Send to cart, where it shows as "(draft)".
 - Every import writes a row to `recipe_revisions` in the same shape as the
   import JSON, so any revision can be re-imported.
 - Unknown tags are created as `attribute` tags.
