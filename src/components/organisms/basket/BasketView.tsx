@@ -25,6 +25,7 @@ import { recipeInfo } from './basketRecipes'
 import { BasketSummary } from './BasketSummary'
 import { SendToCart } from './SendToCart'
 import { ShoppingList } from './ShoppingList'
+import { StaplesChecklist } from './StaplesChecklist'
 
 type BasketViewProps = {
   // The price book and every published recipe's lines
@@ -51,7 +52,7 @@ const formatPriceDates = ({ pricedFrom, pricedThrough }: BasketCatalog): string 
 }
 
 export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement => {
-  const { entries: saved, includePantry, isLoaded, add, remove, clear } = useBasket()
+  const { entries: saved, neededStaples, isLoaded, add, remove, clear } = useBasket()
   // A recipe that lost its basket data or was unpublished drops out, the same as an old
   // basket did on read. An empty catalog (one that failed to load) drops nothing.
   const canPrune = catalog.recipes.length > 0
@@ -92,7 +93,7 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
     )
   }
 
-  const options = { includePantry }
+  const options = { neededStaples }
   const totals = computeBasket(catalog, entries, options)
   const suggestion = suggestAddition(catalog, entries, options)
   const perishableNames = totals.lines
@@ -162,6 +163,8 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
           </div>
         )}
       </section>
+
+      <StaplesChecklist staples={totals.staples} />
 
       <ShoppingList lines={totals.lines} recipes={recipes} />
 

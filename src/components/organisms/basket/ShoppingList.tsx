@@ -32,8 +32,7 @@ export const ShoppingList = ({
   lines,
   recipes,
 }: ShoppingListProps): ReactElement => {
-  const { checked, toggleChecked, includePantry, setIncludePantry } =
-    useBasket()
+  const { checked, toggleChecked } = useBasket()
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
     'idle'
   )
@@ -55,15 +54,6 @@ export const ShoppingList = ({
           Shopping list
         </h2>
         <div className='flex flex-wrap items-center gap-4 text-sm'>
-          <label className='flex cursor-pointer items-center gap-2 text-text-muted'>
-            <input
-              type='checkbox'
-              checked={includePantry}
-              onChange={(event) => setIncludePantry(event.target.checked)}
-              className='size-4 accent-primary'
-            />
-            Include pantry staples
-          </label>
           <button
             type='button'
             onClick={() => void copy()}

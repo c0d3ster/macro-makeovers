@@ -8,8 +8,8 @@ import type {
 } from './basketTypes'
 
 type BasketOptions = {
-  // Count pantry staples (oil, spices, flour) in the trip
-  includePantry: boolean
+  // Pantry staples (oil, spices, flour) to buy: the ones the member is out of, or all of them
+  neededStaples: ReadonlySet<string> | 'all'
 }
 
 type ItemUse = {
@@ -36,8 +36,13 @@ export type BasketLine = {
   usedBy: ItemUse[]
 }
 
+// A pantry staple the recipes use, bought or not
+export type BasketStaple = { key: string; item: BasketItem }
+
 export type BasketTotals = {
   lines: BasketLine[]
+  // Every staple the recipes use, so the member can say which ones they're out of
+  staples: BasketStaple[]
   servings: number
   // Whole packs at the register: what the receipt shows
   tripCost: number
@@ -182,10 +187,12 @@ const sum = (values: number[]): number =>
 export const computeBasket = (
   catalog: BasketCatalog,
   entries: BasketEntry[],
-  { includePantry }: BasketOptions
+  { neededStaples }: BasketOptions
 ): BasketTotals => {
   const { items } = catalog
   const pooled = new Map<string, ItemUse[]>()
+  const staples = new Map<string, BasketItem>()
+  const buys = (key: string): boolean => neededStaples === 'all' || neededStaples.has(key)
   let servings = 0
 
   entries.forEach(({ slug, build, servings: wanted }) => {
@@ -196,7 +203,9 @@ export const computeBasket = (
     servings += wanted
     Object.entries(linesFor(recipe, build)).forEach(([key, quantity]) => {
       const item = items[key]
-      if (!item || (item.pantry && !includePantry)) return
+      if (!item) return
+      if (item.pantry) staples.set(key, item)
+      if (item.pantry && !buys(key)) return
       pooled.set(key, [
         ...(pooled.get(key) ?? []),
         { slug, quantity: quantity * scale },
@@ -252,6 +261,9 @@ export const computeBasket = (
 
   return {
     lines,
+    staples: [...staples]
+      .map(([key, item]) => ({ key, item }))
+      .sort((a, b) => a.item.name.localeCompare(b.item.name)),
     servings,
     tripCost,
     proratedCost,
@@ -263,13 +275,13 @@ export const computeBasket = (
 }
 
 // Cost per serving the way recipe pages show it: prorated, pantry included, so the basket and
-// the recipe cards agree whatever the pantry toggle says
+// the recipe cards agree whatever staples the member has
 export const costPerServing = (
   catalog: BasketCatalog,
   entries: BasketEntry[]
 ): number => {
   const { proratedCost, servings } = computeBasket(catalog, entries, {
-    includePantry: true,
+    neededStaples: 'all',
   })
   return servings > 0 ? proratedCost / servings : 0
 }

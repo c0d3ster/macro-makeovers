@@ -6,7 +6,8 @@ import type { BasketEntry } from '@/libs/basket'
 
 export type BasketContextValue = {
   entries: BasketEntry[]
-  includePantry: boolean
+  // Pantry staples the member is out of
+  neededStaples: Set<string>
   checked: Set<string>
   // False until the saved basket is read, so counts don't flash 0 then jump
   isLoaded: boolean
@@ -21,7 +22,7 @@ export type BasketContextValue = {
   add: (slug: string, build: string | undefined, servings: number) => void
   remove: (slug: string) => void
   setServings: (slug: string, servings: number) => void
-  setIncludePantry: (include: boolean) => void
+  toggleNeededStaple: (key: string) => void
   toggleChecked: (key: string) => void
   clear: () => void
 }
@@ -31,7 +32,7 @@ const noop = (): void => {}
 // Default is an empty basket, so components render fine without a provider
 export const BasketContext = createContext<BasketContextValue>({
   entries: [],
-  includePantry: false,
+  neededStaples: new Set(),
   checked: new Set(),
   isLoaded: false,
   has: () => false,
@@ -40,7 +41,7 @@ export const BasketContext = createContext<BasketContextValue>({
   add: noop,
   remove: noop,
   setServings: noop,
-  setIncludePantry: noop,
+  toggleNeededStaple: noop,
   toggleChecked: noop,
   clear: noop,
 })

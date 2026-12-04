@@ -112,8 +112,9 @@ export class SendBasketInput {
   @Field(() => [BasketEntryInput])
   entries!: BasketEntryInput[]
 
-  @Field(() => Boolean)
-  includePantry!: boolean
+  // Pantry staples the member is out of, which the handoff buys
+  @Field(() => [String])
+  neededStaples!: string[]
 
   // Item keys checked off, which the handoff leaves out
   @Field(() => [String])

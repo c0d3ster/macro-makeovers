@@ -54,7 +54,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
   - The pooled shopping list, grouped by store section.
   - One bundle suggestion: the recipe that would save the most if added to the current basket.
   - "Send to cart", which hands off to phase 4 for Fit members.
-- Pantry staples hidden by default, with a toggle.
+- Pantry staples assumed on hand. The basket lists the staples its recipes use, and the member ticks the ones they're out of.
 - Check off items while shopping.
 - Copy the list as plain text.
 - Builds of the same recipe (for example the turkey or beef Taco Grillers) are mutually exclusive. Adding one replaces the other. See the builds spec.
@@ -83,8 +83,8 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 ### Data
 
 - Prices and recipe lines: in the database (requirement 2). The seed copy is `content/basket/items.json` and the seed recipes' `basketLines`, written with `pnpm basket:sync`. The note under the list shows the range of `priced_on` dates.
-- Browser storage (`macro-makeovers-basket-v1`): entries of `{ slug, build?, servings }`, the pantry toggle, and checked item keys. Repeats and bad servings are dropped on read. Recipes that lost their basket data drop out on `/basket`, which has the catalog, so a catalog that fails to load never empties a saved basket.
-- Account basket, not built: `baskets(id, user_id, include_pantry, updated_at)`, one per user for now. `basket_entries(basket_id, recipe_id, build_key, servings)` and `basket_checks(basket_id, item_key)`.
+- Browser storage (`macro-makeovers-basket-v1`): entries of `{ slug, build?, servings }`, the staples the member is out of (`neededStaples`), and checked item keys. Repeats and bad servings are dropped on read. Recipes that lost their basket data drop out on `/basket`, which has the catalog, so a catalog that fails to load never empties a saved basket.
+- Account basket, not built: `baskets(id, user_id, needed_staples, updated_at)`, one per user for now. `basket_entries(basket_id, recipe_id, build_key, servings)` and `basket_checks(basket_id, item_key)`.
 - RLS: a member reads and writes only their own basket.
 - Once PRD 03 phase 2 lands, recipe lines come from structured ingredients mapped to price items, and the hand-written `basketLines` retire.
 
@@ -93,7 +93,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 1. **Done.** Typed basket data with sections, and the slug coverage test.
 2. **Done.** Pricing and bundle functions with tests.
 3. **Done.** Basket provider (browser storage), "Add to basket" buttons, and the header count.
-4. **Done.** `/basket` page: recipes, summary, grouped list, pantry toggle, check off, copy as text.
+4. **Done.** `/basket` page: recipes, summary, grouped list, staples checklist, check off, copy as text.
 5. **Done.** Bundle suggestion on `/basket` and "Cook these together" on the home page.
 6. **Open.** Account basket: migration, GraphQL, RLS, and the merge on sign-in.
 7. **Done.** "Send to cart" button, as a placeholder until phase 4 ships. It does not show the upgrade prompt yet, since PRD 01's checkout is not built.
@@ -111,7 +111,7 @@ The member chooses where to shop instead of us picking one service for everyone.
 
 **In**
 
-- "Send to cart" on `/basket`, which opens a grocer picker. The shopping list, pantry toggle, check off, and copy as text are free and live in phase 1.
+- "Send to cart" on `/basket`, which opens a grocer picker. The shopping list, staples checklist, check off, and copy as text are free and live in phase 1.
 - One adapter per grocer behind a shared interface: input is the basket's pooled items, output is a handoff URL or a cart write plus a list of unmatched lines.
 - Start with two grocers, one direct retailer cart and one aggregator, and add more as adapters.
 - Remember the member's last grocer and store, and preselect it next time.
@@ -127,7 +127,7 @@ The member chooses where to shop instead of us picking one service for everyone.
 ### Requirements
 
 1. Fit and Studio, through `hasPaidAccess` (PRD 01). Free members see the button with an upgrade prompt, so the feature is visible.
-2. The handoff sends what the basket would buy: whole packs, pantry items only when the pantry toggle is on, checked-off items left out.
+2. The handoff sends what the basket would buy: whole packs, only the pantry staples the member ticked as needed, checked-off items left out.
 3. Lines that cannot be matched stay visible in the handoff result, never silently dropped.
 4. Failure shows a clear message, and copy as text from the basket still works.
 5. If a grocer requires an application, approval is a launch dependency for that grocer only. The free basket and the other grocers ship without it.

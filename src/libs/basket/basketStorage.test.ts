@@ -21,7 +21,7 @@ describe('parseStoredBasket', () => {
         { slug: 'turkey-taco-grillers' },
         'junk',
       ],
-      includePantry: true,
+      neededStaples: ['cumin', 7],
       checked: ['pasta', 4],
     })
 
@@ -31,7 +31,7 @@ describe('parseStoredBasket', () => {
         { slug: 'spicy-turkey-chili', servings: 24 },
         { slug: 'turkey-taco-grillers', servings: 4 },
       ],
-      includePantry: true,
+      neededStaples: ['cumin'],
       checked: ['pasta'],
     })
   })
