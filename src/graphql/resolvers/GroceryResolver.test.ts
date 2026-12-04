@@ -16,7 +16,15 @@ const INPUT: SendBasketInput = {
   checked: [],
 }
 
-const setup = ({ signedIn, paid }: { signedIn: boolean; paid: boolean }) => {
+const setup = ({
+  signedIn,
+  paid,
+  owner = false,
+}: {
+  signedIn: boolean
+  paid: boolean
+  owner?: boolean
+}) => {
   const send = vi.fn().mockResolvedValue({ url: 'https://example.com' })
   const getOptions = vi.fn().mockResolvedValue({ enabled: true })
   const resolver = new GroceryResolver({ send, getOptions } as unknown as GroceryService)
@@ -24,6 +32,7 @@ const setup = ({ signedIn, paid }: { signedIn: boolean; paid: boolean }) => {
     user: signedIn ? { id: 'user-1' } : undefined,
     // Paid plan or owner, as the context works it out
     hasPaidAccess: vi.fn().mockResolvedValue(paid),
+    isOwner: vi.fn().mockResolvedValue(owner),
   } as unknown as GraphQLContext
   return { send, getOptions, resolver, ctx }
 }
@@ -54,7 +63,15 @@ describe('GroceryResolver.sendBasketToGrocer', () => {
     await expect(resolver.sendBasketToGrocer(INPUT, ctx)).resolves.toEqual({
       url: 'https://example.com',
     })
-    expect(send).toHaveBeenCalledWith('user-1', INPUT)
+    expect(send).toHaveBeenCalledWith('user-1', INPUT, { includeDrafts: false })
+  })
+
+  it('lets the owner send draft recipes, to test them before publishing', async () => {
+    const { send, resolver, ctx } = setup({ signedIn: true, paid: true, owner: true })
+
+    await resolver.sendBasketToGrocer(INPUT, ctx)
+
+    expect(send).toHaveBeenCalledWith('user-1', INPUT, { includeDrafts: true })
   })
 
   it('passes a grocer failure on with its code and message', async () => {

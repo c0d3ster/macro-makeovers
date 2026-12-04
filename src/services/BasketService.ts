@@ -66,9 +66,10 @@ export class BasketService {
     return new BasketRepository(this.database)
   }
 
-  // Published recipes only, for the basket page, the home page, and sending to a grocer
-  getCatalog(): Promise<BasketCatalog> {
-    return this.repository().getCatalog()
+  // Published recipes, for the basket page, the home page, and sending to a grocer. The owner
+  // also gets drafts, so a recipe's basket can be tried out before it goes live.
+  getCatalog({ includeDrafts = false }: { includeDrafts?: boolean } = {}): Promise<BasketCatalog> {
+    return this.repository().getCatalog({ includeDrafts })
   }
 
   // Owner reads

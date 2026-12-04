@@ -8,6 +8,7 @@ import { basketRecipeKey, BasketView } from '@/components/organisms'
 import { LandingPageTemplate } from '@/components/templates'
 import { EMPTY_CATALOG, hasBasketRecipe } from '@/libs/basket'
 import { logger } from '@/libs/Logger'
+import { isOwner } from '@/libs/supabase/owner'
 import { services } from '@/services'
 
 export const metadata: Metadata = {
@@ -18,15 +19,28 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
+// Drafts in the owner's catalog, titled so they stand out from live recipes
+const loadDraftTitles = async (catalog: BasketCatalog): Promise<BasketRecipeLookup> => {
+  const recipes = await services.recipeService.getAdminRecipes()
+  return Object.fromEntries(
+    recipes
+      .filter(({ status, slug }) => status === 'draft' && hasBasketRecipe(catalog, slug))
+      .map(({ slug, title }) => [slug, { title: `${title} (draft)` }])
+  )
+}
+
 // Titles and photos for the recipes that have basket data. The basket still works without
 // them, showing names made from the slugs.
 const loadBasketRecipes = async (
-  catalog: BasketCatalog
+  catalog: BasketCatalog,
+  includeDrafts: boolean
 ): Promise<BasketRecipeLookup> => {
   try {
     const cards = await services.recipeService.getRecipeCards()
-    return Object.fromEntries(
-      cards
+    const drafts = includeDrafts ? await loadDraftTitles(catalog) : {}
+    return Object.fromEntries([
+      ...Object.entries(drafts),
+      ...cards
         .filter(({ slug }) => hasBasketRecipe(catalog, slug))
         .flatMap(({ slug, title, imageUrl, builds }) => [
           [slug, { title, imageUrl }],
@@ -36,19 +50,20 @@ const loadBasketRecipes = async (
               basketRecipeKey(slug, build.key),
               { title: build.title, imageUrl: build.imageUrl },
             ]),
-        ])
-    )
+        ]),
+    ])
   } catch (error) {
     logger.error('Could not load recipes for the basket', { error })
     return {}
   }
 }
 
-// Prices and every published recipe's lines. Empty when they can't be loaded, so the page
-// still shows and the saved basket is kept.
-const loadCatalog = async (): Promise<BasketCatalog> => {
+// Prices and every published recipe's lines, drafts too for the owner so a recipe's basket can
+// be tested before it goes live. Empty when they can't be loaded, so the page still shows and
+// the saved basket is kept.
+const loadCatalog = async (includeDrafts: boolean): Promise<BasketCatalog> => {
   try {
-    return await services.basketService.getCatalog()
+    return await services.basketService.getCatalog({ includeDrafts })
   } catch (error) {
     logger.error('Could not load basket prices', { error })
     return EMPTY_CATALOG
@@ -56,8 +71,9 @@ const loadCatalog = async (): Promise<BasketCatalog> => {
 }
 
 const BasketPage = async (): Promise<ReactElement> => {
-  const catalog = await loadCatalog()
-  const recipes = await loadBasketRecipes(catalog)
+  const owner = await isOwner().catch(() => false)
+  const catalog = await loadCatalog(owner)
+  const recipes = await loadBasketRecipes(catalog, owner)
 
   return (
     <LandingPageTemplate activeItem='basket'>

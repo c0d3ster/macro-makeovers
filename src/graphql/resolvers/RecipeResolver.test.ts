@@ -4,6 +4,7 @@ import type { GraphQLContext } from '@/graphql/context'
 import type { RecipeService } from '@/services'
 
 import { ImportRecipeStatus, PublishStatus } from '@/graphql/schema'
+import { RecipeNotShoppableError } from '@/libs/recipes'
 
 import { RecipeResolver } from './RecipeResolver'
 
@@ -102,6 +103,18 @@ describe('RecipeResolver.setRecipeStatus', () => {
       updatedAt: '2026-11-01T12:00:00.000Z',
     })
     expect(setRecipeStatus).toHaveBeenCalledWith('r1', 'published')
+  })
+
+  it('refuses to publish a recipe without basket lines, with a typed error', async () => {
+    const { resolver, ctx, setRecipeStatus } = setup(true)
+    setRecipeStatus.mockRejectedValue(new RecipeNotShoppableError())
+
+    await expect(
+      resolver.setRecipeStatus('r1', PublishStatus.Published, ctx)
+    ).rejects.toMatchObject({
+      message: 'Add basket lines before publishing, so the recipe can go in the basket.',
+      extensions: { code: 'NOT_SHOPPABLE' },
+    })
   })
 
   it('maps draft through and reports an unknown recipe', async () => {

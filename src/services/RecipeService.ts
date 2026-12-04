@@ -23,7 +23,7 @@ import { BasketRepository } from '@/libs/basket/BasketRepository'
 import { triggerBookRebuild } from '@/libs/bookRebuild'
 import { db } from '@/libs/DB'
 import { logger } from '@/libs/Logger'
-import { importRecipe } from '@/libs/recipes'
+import { importRecipe, RecipeNotShoppableError } from '@/libs/recipes'
 import { RecipeRepository } from '@/libs/recipes/RecipeRepository'
 import { revalidateRecipePages } from '@/libs/recipes/revalidateRecipePages'
 import { recipeImportSchema } from '@/validations'
@@ -219,6 +219,11 @@ export class RecipeService {
     if (!UUID.test(id)) return undefined
 
     const before = await this.reader().getRecipeStatus(id)
+    if (before === undefined) return undefined
+    // A published recipe has to be shoppable: no basket lines means no Add to basket button
+    if (status === 'published' && !(await this.reader().hasBasketLines(id))) {
+      throw new RecipeNotShoppableError()
+    }
     const recipe = await this.reader().updateRecipeStatus(id, status)
     if (recipe) await refreshPages(this.reader(), recipe.slug)
     // Publishing and unpublishing both change the book. Saving a draft as a draft does not.

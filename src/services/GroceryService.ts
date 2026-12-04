@@ -162,7 +162,12 @@ export class GroceryService {
     }
   }
 
-  async send(userId: string, input: SendBasketInput): Promise<GroceryHandoff> {
+  // includeDrafts is for the owner, who can send a draft recipe's basket to test it
+  async send(
+    userId: string,
+    input: SendBasketInput,
+    { includeDrafts = false }: { includeDrafts?: boolean } = {}
+  ): Promise<GroceryHandoff> {
     const grocer = FROM_GROCER[input.grocer]
     const adapter = getGrocerAdapter(grocer)
     if (!adapter)
@@ -170,7 +175,7 @@ export class GroceryService {
 
     // The same checks the browser's saved basket goes through, plus dropping recipes with no
     // basket data, so the server decides what the basket buys
-    const catalog = await this.basketService.getCatalog()
+    const catalog = await this.basketService.getCatalog({ includeDrafts })
     const basket = parseStoredBasket(
       JSON.stringify({
         entries: input.entries,
