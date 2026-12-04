@@ -261,9 +261,9 @@ export const computeBasket = (
 
   return {
     lines,
-    staples: [...staples]
-      .map(([key, item]) => ({ key, item }))
-      .sort((a, b) => a.item.name.localeCompare(b.item.name)),
+    staples: Array.from(staples, ([key, item]) => ({ key, item })).sort((a, b) =>
+      a.item.name.localeCompare(b.item.name)
+    ),
     servings,
     tripCost,
     proratedCost,
