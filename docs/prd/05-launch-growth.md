@@ -30,10 +30,10 @@ Macro-friendly versions of foods people already love, with the macros shown, pro
 
 ### Launch gates (do not advertise before these)
 
-1. PRD 01 phase 1 shipped: sign-up, subscription, gated book.
-2. The free basket (PRD 02 phase 1) live, plus at least one Fit feature beyond the book: personal targets, the planner, or ordering.
+1. **Met.** PRD 01 phase 1 shipped: sign-up, subscription, gated book.
+2. **Open.** The free basket (PRD 02 phase 1) is live. Still needed: at least one Fit feature beyond the book (personal targets, the planner, or ordering).
 3. At least 25 published recipes.
-4. Nutrition disclaimer, privacy policy, terms, and refund policy pages.
+4. **Met.** Nutrition disclaimer, privacy policy, terms, and refund policy pages.
 5. Analytics events for the funnel below.
 6. Search basics: sitemap, OG images, structured data, 404 pages. Much of this exists.
 

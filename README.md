@@ -17,10 +17,11 @@ PDF book, rebuilt automatically when a published recipe changes.
   table), and dishes link the sides and sauces they use. Each recipe page has its own share image
   with its calories and C/F/P split.
 - **Basket**: pick recipes for the week and get one pooled shopping list with the trip cost
-  (`/basket`).
+  (`/basket`). Pantry staples are assumed on hand, and you tick the ones you're out of.
 - **Guides**: the nutrition, shopping, and recipe reading guides (`/guides`) and the About page
   (`/about`).
-- **Admin**: the site owner can import, edit, publish, and unpublish recipes at `/admin`.
+- **Admin**: the site owner can import, edit, publish, and unpublish recipes at `/admin`. A
+  recipe needs basket lines to publish, and the owner can try a draft in the basket first.
 - **Claude connector**: `/api/mcp` is a remote MCP server, so recipes can be read, validated,
   and imported straight from a Claude chat.
 - **Photos**: uploaded or generated (OpenAI image API) in the recipe editor, stored in Cloudflare
@@ -38,7 +39,8 @@ PDF book, rebuilt automatically when a published recipe changes.
 
 Five PRDs in [docs/prd](docs/prd/README.md), each split into phases with their own status.
 
-1. **Plans and billing**: sign-up, the Fit subscription, and later the Studio plan level.
+1. **Plans and billing**: sign-up and the Fit subscription (shipped), and later the Studio plan
+   level.
 2. **Shopping**: the basket (shipped), the account basket, and Send to cart (built, shipping dark).
 3. **Fit planning (Fit)**: personal targets, ingredient normalization, and the meal planner.
 4. **Studio**: make over any recipe or generate one from an idea, saved to a personal library.

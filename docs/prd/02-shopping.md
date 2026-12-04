@@ -48,6 +48,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 **In**
 
 - "Add to basket" on recipe cards (a round button on the photo) and on the recipe page, under the ingredients. A basket icon with a recipe count in the site header.
+- The owner can test a draft in the basket before publishing: the draft preview shows "Add to basket", and for the owner `/basket` and Send to cart include drafts, titled "(draft)". Everyone else sees published recipes only.
 - `/basket` page:
   - Recipes in the trip, each with a servings stepper (1 to 24, the same range as the recipe page), its cost per serving in this trip, and remove. A Clear action.
   - A summary: the trip cost before tax, and what the trip saves against buying every recipe as written. When it saves anything, a small table sets "This trip" against "Normally" for the register total and what is left over.
@@ -72,10 +73,10 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 
 1. **Done.** The pricing math is pure, tested functions in `src/libs/basket/basketMath.ts`: pool lines, pack sizes, prorated cost, savings against recipes as written, per-recipe shares, leftovers, and bundle ranking. The rules match `docs/shopping-list-data.md`.
 2. **Changed.** Price data lives in the database: `basket_items` and `basket_item_sizes` are the price book, each with a `section` (produce, meat, dairy, bakery, frozen, pantry, spices) for grouping, `pantry` and `perishable` flags, optional larger sizes, and where and when its price was found (`price_source`, `is_estimate`, `priced_on`). Each recipe carries its `basketLines` (`recipe_basket_lines`) and per-build changes (`recipe_build_basket_lines`, the builds spec) through import. The basket math takes the catalog as an argument, loaded on the server by `BasketRepository`.
-3. **Changed.** Import rejects a line whose item key is not in the price book, a build change on a recipe with no lines, and a build left with nothing to buy. Build keys are checked by the import schema. A test checks every seed line names a seed item and every seed recipe's tier matches its prices. Recipes without basket lines do not show "Add to basket".
+3. **Changed.** Import rejects a line whose item key is not in the price book, a build change on a recipe with no lines, and a build left with nothing to buy. Build keys are checked by the import schema. A test checks every seed line names a seed item and every seed recipe's tier matches its prices. Recipes without basket lines do not show "Add to basket", and publishing a recipe with no basket lines is refused.
 4. **Open.** Signed-out baskets live in browser storage (done). On sign-in, the browser basket merges into the account basket (recipes combined, the higher servings kept), then browser storage clears (open).
 5. **Changed.** Each list line shows the item name, what to buy under it ("1 × 8 oz block", "1.5 lb"), and the cost on the right. A short-shelf-life item says "short shelf life", and an item two or more recipes use says "shared by" and names them. Checked items strike through.
-6. **Changed.** One line under the list says costs are estimates from the lowest prices found at national chains and Martin's on the snapshot date, and that recipe pages count only what a recipe uses. Other store names stay out of the UI.
+6. **Changed.** A note under the list says costs are estimates from the lowest prices found at national chains on the snapshot dates, and that recipe pages count only what a recipe uses. Each list line names the chain its price came from.
 7. Mobile first. No wide tables. The list is stacked rows on small screens.
 8. Macro display follows the site rules (C/F/P order, protein given full weight) anywhere the basket shows nutrition. The basket shows no nutrition today.
 9. **Changed.** "Cook these together" ranks every pair of published recipes with basket data and shows the best pairs that do not share a recipe. The `/basket` suggestion tries adding each recipe not already in the basket. Trios are not ranked.
@@ -96,7 +97,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 4. **Done.** `/basket` page: recipes, summary, grouped list, staples checklist, check off, copy as text.
 5. **Done.** Bundle suggestion on `/basket` and "Cook these together" on the home page.
 6. **Open.** Account basket: migration, GraphQL, RLS, and the merge on sign-in.
-7. **Done.** "Send to cart" button, as a placeholder until phase 4 ships. It does not show the upgrade prompt yet, since PRD 01's checkout is not built.
+7. **Changed.** "Send to cart" button. It became the phase 4 picker, with the upgrade prompt for Free members.
 8. **Done.** Basket data in the database: tables, `basketLines` on import and the connector (`list_basket_items`, `save_basket_items`), the admin Basket section, and `pnpm basket:sync` for the seed and backfill data.
 
 ## Phase 4: Send to cart
@@ -105,7 +106,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 
 ### Approach: multi-grocer (decided)
 
-The member chooses where to shop instead of us picking one service for everyone. Direct retailer carts (for example Kroger and Walmart) keep checkout totals close to in-store prices, so the basket's cost estimates stay honest. An aggregator (for example Instacart) adds reach and pays the most per order, but its markups and fees push the checkout total above our estimates. Offering both keeps the revenue without forcing anyone onto one service. Which grocers launch first, and which is the default, comes from `docs/grocery-services.md`.
+The member chooses where to shop instead of us picking one service for everyone. Direct retailer carts (for example Kroger and Walmart) keep checkout totals close to in-store prices, so the basket's cost estimates stay honest. An aggregator (for example Instacart) adds reach and pays the most per order, but its markups and fees push the checkout total above our estimates. Offering both keeps the revenue without forcing anyone onto one service. Which grocers launch first, and which is the default, comes from `docs/grocery-services.md`. Instacart is parked for now, so launch is Kroger and Walmart.
 
 ### Scope
 
@@ -159,9 +160,9 @@ The member chooses where to shop instead of us picking one service for everyone.
   outcome, error code, item and unmatched counts; no item names) in migration
   `20261115010000_create_grocery_handoff.sql`. Kroger member tokens are not stored in the
   database: they sit in a sealed httpOnly cookie on the member's device.
-- **Gating:** every paid call goes through `checkPaidAccess` in `src/libs/paidAccess.ts`. Until
-  PRD 01's `hasPaidAccess` merges, it lets only the owner through. Free members see the button and
-  an upgrade prompt.
+- **Gating:** every paid call goes through `checkPaidAccess` in `src/libs/paidAccess.ts`, which
+  calls PRD 01's `hasPaidAccess` (the owner always passes). Free members see the button and an
+  upgrade prompt.
 - **Default grocer:** last choice, else Kroger pickup if a Kroger-family store is within 10 miles
   of the zip, else Walmart pickup. Instacart is never preselected.
 
@@ -171,8 +172,7 @@ The member chooses where to shop instead of us picking one service for everyone.
   docs render client-side, so they were written from the public API as commonly used). Register
   the redirect URI. Check how random-weight items take a quantity: the adapter rounds pounds up
   to whole units.
-- Instacart: get the brand kit for the 22px logo and colors on the "Shop on Instacart" button,
-  and record the flow for the production review.
+- Instacart: parked. The adapter is built, but Instacart is ruled out for now, so it stays off.
 - Walmart: 124 of 128 price items are mapped in `walmartItems.ts` (2026-11-30), with ids per pack
   size and pounds per unit for items priced by weight. Test that the link lands in the grocery
   cart (not ship-to-home) so fresh and frozen items can be ordered, then recheck the map now and
@@ -180,8 +180,7 @@ The member chooses where to shop instead of us picking one service for everyone.
 - Fees: Walmart ($6.99) and Kroger-family stores, Harris Teeter included ($4.95), charge a pickup
   fee under $35 (checked 2026-12-02, `cartEstimate.ts`). The picker shows the estimated cart and
   the gap under the minimum; a Kroger send also shows the store's own total for what went in.
-- All: link the upgrade prompt to the pricing page. (`checkPaidAccess` already calls
-  `hasPaidAccess`.)
+- All: link the upgrade prompt to the pricing page.
 
 ## Phase 5: Basket lines from recipes
 
