@@ -141,6 +141,7 @@ check access in `src/services`, since Drizzle bypasses it.
 | `pnpm db:start` / `db:stop` / `db:reset`                  | Local Supabase stack                                 |
 | `pnpm db:new <name>` / `db:push` / `db:pull` / `db:types` | Migrations, hosted push, Drizzle and Supabase types  |
 | `pnpm recipe:import` / `recipe:import:prod`               | Import recipe JSON into the local / hosted DB        |
+| `pnpm recipe:export:prod`                                 | Export hosted recipes to JSON, to copy them to dev   |
 | `pnpm book:pdf` / `book:pdf:prod`                         | Build the recipe book PDF from the local / hosted DB |
 | `pnpm book:upload` / `book:upload:prod`                   | Upload the built PDF to the private R2 book bucket   |
 | `pnpm photos:backfill` / `photos:backfill:prod`           | Point the seed recipes at their R2 photos            |

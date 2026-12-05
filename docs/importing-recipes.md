@@ -94,6 +94,18 @@ pnpm recipe:import content/recipes --overwrite # replace recipes that already ex
 pnpm recipe:import:prod content/recipes        # same, against the hosted database
 ```
 
+Recipes added on the live site only exist in the hosted database. To copy them into dev, export
+them from prod and import the files. Drafts and published recipes land in separate folders, so
+drafts stay drafts:
+
+```bash
+pnpm recipe:export:prod                                   # every recipe, or name slugs
+pnpm recipe:import exports/recipes/published --overwrite --publish
+pnpm recipe:import exports/recipes/draft --overwrite
+```
+
+The basket items those recipes use have to be in dev first, and photos don't come along.
+
 `docs/recipes.md` is the original book the first 14 seeds were parsed from (`pnpm recipe:parse`).
 It stays for that parser and its tests. Nothing in the book build reads it.
 
