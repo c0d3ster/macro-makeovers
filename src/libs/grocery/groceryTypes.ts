@@ -1,5 +1,7 @@
+import type { GrocerKey, GrocerProduct } from '@/libs/basket'
+
 // The grocers "Send to cart" can hand a basket to (PRD 02 phase 4, docs/grocery-services.md)
-export type GrocerId = 'kroger' | 'walmart' | 'instacart'
+export type GrocerId = GrocerKey
 
 export const GROCER_IDS: GrocerId[] = ['kroger', 'walmart', 'instacart']
 
@@ -11,16 +13,6 @@ export const isGrocerId = (value: string): value is GrocerId =>
 export type HandoffMeasure = {
   quantity: number
   unit: string
-}
-
-// A line's Walmart product: the id for the item's base pack and ids for larger sizes by pack
-// label. packQuantity is set when one Walmart unit holds a different amount than the price
-// book's pack, in the item's unit. substitute names a different product than the one priced.
-export type WalmartProduct = {
-  id: string
-  sizes?: Record<string, string>
-  packQuantity?: number
-  substitute?: string
 }
 
 // One line of the basket as a grocer sees it: what the basket would buy, ready to search
@@ -42,8 +34,8 @@ export type HandoffLine = {
   measures: HandoffMeasure[]
   // What the shopping list says to grab, like "2 × 16 oz tub"
   display: string
-  // The Walmart product, when the price book has one for the item
-  walmart?: WalmartProduct
+  // How each grocer stocks the item, from the price book
+  products?: Partial<Record<GrocerId, GrocerProduct>>
 }
 
 // A store the member picked, like a Kroger location

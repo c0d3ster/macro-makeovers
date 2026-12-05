@@ -6,6 +6,7 @@ import type { schemas } from '@/models'
 import type { BasketItemInput } from '@/validations'
 
 import {
+  basketItemGrocerProducts,
   basketItems,
   basketItemSizes,
   recipeBasketLines,
@@ -15,7 +16,12 @@ import {
   recipes,
 } from '@/models'
 
-import type { BasketCatalog, BasketItem, BasketRecipe } from './basketTypes'
+import type {
+  BasketCatalog,
+  BasketItem,
+  BasketRecipe,
+  GrocerProduct,
+} from './basketTypes'
 
 // Not exported from the basket barrel on purpose: this pulls in the Drizzle models, which the
 // client components that import the barrel for the pure math must not bundle. Import it by path
@@ -34,19 +40,33 @@ export type BasketItemRecord = BasketItemInput
 type ItemRow = typeof basketItems.$inferSelect
 type SizeRow = typeof basketItemSizes.$inferSelect
 
-const grocerFields = (
-  row: ItemRow
-): Pick<
-  BasketItem,
-  'searchTerm' | 'walmartItemId' | 'walmartPackQuantity' | 'walmartSubstitute'
-> => ({
+type GrocerRow = typeof basketItemGrocerProducts.$inferSelect
+
+const toGrocerProduct = (row: GrocerRow): GrocerProduct => ({
+  ...(row.productId ? { productId: row.productId } : {}),
+  ...(row.sizeProductIds && Object.keys(row.sizeProductIds).length > 0
+    ? { sizeProductIds: row.sizeProductIds }
+    : {}),
+  ...(row.packQuantity ? { packQuantity: row.packQuantity } : {}),
+  ...(row.substitute ? { substitute: row.substitute } : {}),
   ...(row.searchTerm ? { searchTerm: row.searchTerm } : {}),
-  ...(row.walmartItemId ? { walmartItemId: row.walmartItemId } : {}),
-  ...(row.walmartPackQuantity ? { walmartPackQuantity: row.walmartPackQuantity } : {}),
-  ...(row.walmartSubstitute ? { walmartSubstitute: row.walmartSubstitute } : {}),
 })
 
-const toBasketItem = (row: ItemRow, sizes: SizeRow[]): BasketItem => ({
+const grocerFields = (
+  row: ItemRow,
+  grocers: GrocerRow[]
+): Pick<BasketItem, 'searchTerm' | 'grocers'> => ({
+  ...(row.searchTerm ? { searchTerm: row.searchTerm } : {}),
+  ...(grocers.length > 0
+    ? {
+        grocers: Object.fromEntries(
+          grocers.map((grocer) => [grocer.grocer, toGrocerProduct(grocer)])
+        ) as BasketItem['grocers'],
+      }
+    : {}),
+})
+
+const toBasketItem = (row: ItemRow, sizes: SizeRow[], grocers: GrocerRow[]): BasketItem => ({
   name: row.name,
   pack: row.pack,
   packQuantity: row.packQuantity,
@@ -57,21 +77,20 @@ const toBasketItem = (row: ItemRow, sizes: SizeRow[]): BasketItem => ({
   perishable: row.perishable,
   ...(sizes.length > 0
     ? {
-        sizes: sizes.map(({ pack, packQuantity, price, walmartItemId }) => ({
+        sizes: sizes.map(({ pack, packQuantity, price }) => ({
           pack,
           packQuantity,
           price,
-          ...(walmartItemId ? { walmartItemId } : {}),
         })),
       }
     : {}),
   ...(row.isEstimate ? { isEstimate: true } : {}),
   ...(row.priceSource ? { priceSource: row.priceSource } : {}),
   pricedOn: row.pricedOn,
-  ...grocerFields(row),
+  ...grocerFields(row, grocers),
 })
 
-const toRecord = (row: ItemRow, sizes: SizeRow[]): BasketItemRecord => ({
+const toRecord = (row: ItemRow, sizes: SizeRow[], grocers: GrocerRow[]): BasketItemRecord => ({
   key: row.key,
   name: row.name,
   pack: row.pack,
@@ -84,14 +103,13 @@ const toRecord = (row: ItemRow, sizes: SizeRow[]): BasketItemRecord => ({
   ...(row.priceSource ? { priceSource: row.priceSource } : {}),
   isEstimate: row.isEstimate,
   pricedOn: row.pricedOn,
-  ...grocerFields(row),
+  ...grocerFields(row, grocers),
   ...(sizes.length > 0
     ? {
-        sizes: sizes.map(({ pack, packQuantity, price, walmartItemId }) => ({
+        sizes: sizes.map(({ pack, packQuantity, price }) => ({
           pack,
           packQuantity,
           price,
-          ...(walmartItemId ? { walmartItemId } : {}),
         })),
       }
     : {}),
@@ -119,6 +137,7 @@ export class BasketRepository {
   private readItems = async (): Promise<{
     items: ItemRow[]
     sizes: Map<string, SizeRow[]>
+    grocers: Map<string, GrocerRow[]>
   }> => {
     const items = await this.database
       .select()
@@ -128,20 +147,33 @@ export class BasketRepository {
       .select()
       .from(basketItemSizes)
       .orderBy(asc(basketItemSizes.itemKey), asc(basketItemSizes.packQuantity))
-    return { items, sizes: groupBy(sizes, ({ itemKey }) => itemKey) }
+    const grocers = await this.database
+      .select()
+      .from(basketItemGrocerProducts)
+      .orderBy(asc(basketItemGrocerProducts.itemKey), asc(basketItemGrocerProducts.grocer))
+    return {
+      items,
+      sizes: groupBy(sizes, ({ itemKey }) => itemKey),
+      grocers: groupBy(grocers, ({ itemKey }) => itemKey),
+    }
   }
 
   // The price book as the basket math reads it, by key
   getItems = async (): Promise<Record<string, BasketItem>> => {
-    const { items, sizes } = await this.readItems()
+    const { items, sizes, grocers } = await this.readItems()
     return Object.fromEntries(
-      items.map((row) => [row.key, toBasketItem(row, sizes.get(row.key) ?? [])])
+      items.map((row) => [
+        row.key,
+        toBasketItem(row, sizes.get(row.key) ?? [], grocers.get(row.key) ?? []),
+      ])
     )
   }
 
   listItems = async (): Promise<BasketItemRecord[]> => {
-    const { items, sizes } = await this.readItems()
-    return items.map((row) => toRecord(row, sizes.get(row.key) ?? []))
+    const { items, sizes, grocers } = await this.readItems()
+    return items.map((row) =>
+      toRecord(row, sizes.get(row.key) ?? [], grocers.get(row.key) ?? [])
+    )
   }
 
   // What the basket math prices from. A recipe with no lines is left out, so it has no
@@ -149,7 +181,7 @@ export class BasketRepository {
   getCatalog = async ({
     includeDrafts = false,
   }: CatalogOptions = {}): Promise<BasketCatalog> => {
-    const { items, sizes } = await this.readItems()
+    const { items, sizes, grocers } = await this.readItems()
 
     const shown = includeDrafts ? undefined : eq(recipes.status, 'published')
     const lineRows = await this.database
@@ -222,7 +254,10 @@ export class BasketRepository {
 
     return {
       items: Object.fromEntries(
-        items.map((row) => [row.key, toBasketItem(row, sizes.get(row.key) ?? [])])
+        items.map((row) => [
+          row.key,
+          toBasketItem(row, sizes.get(row.key) ?? [], grocers.get(row.key) ?? []),
+        ])
       ),
       recipes: basketRecipes,
       ...(dates?.from ? { pricedFrom: dates.from } : {}),
@@ -247,10 +282,8 @@ export class BasketRepository {
           priceSource: item.priceSource ?? null,
           isEstimate: item.isEstimate,
           pricedOn: item.pricedOn,
-          searchTerm: item.searchTerm ?? null,
-          walmartItemId: item.walmartItemId ?? null,
-          walmartPackQuantity: item.walmartPackQuantity ?? null,
-          walmartSubstitute: item.walmartSubstitute ?? null,
+          // Left out, an item keeps its search term, as it keeps its grocer products below
+          ...(item.searchTerm !== undefined ? { searchTerm: item.searchTerm } : {}),
         }
         await tx
           .insert(basketItems)
@@ -260,13 +293,29 @@ export class BasketRepository {
         if (item.sizes?.length) {
           await tx
             .insert(basketItemSizes)
-            .values(
-              item.sizes.map((size) => ({
-                itemKey: item.key,
-                ...size,
-                walmartItemId: size.walmartItemId ?? null,
-              }))
-            )
+            .values(item.sizes.map((size) => ({ itemKey: item.key, ...size })))
+        }
+        // Grocer products are replaced only when given, so saving a price never drops them
+        if (item.grocers) {
+          await tx
+            .delete(basketItemGrocerProducts)
+            .where(eq(basketItemGrocerProducts.itemKey, item.key))
+          const rows = Object.entries(item.grocers).flatMap(([grocer, product]) =>
+            product
+              ? [
+                  {
+                    itemKey: item.key,
+                    grocer,
+                    productId: product.productId ?? null,
+                    sizeProductIds: product.sizeProductIds ?? null,
+                    packQuantity: product.packQuantity ?? null,
+                    substitute: product.substitute ?? null,
+                    searchTerm: product.searchTerm ?? null,
+                  },
+                ]
+              : []
+          )
+          if (rows.length > 0) await tx.insert(basketItemGrocerProducts).values(rows)
         }
       }
       return items.map(({ key }) => key)

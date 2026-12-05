@@ -41,12 +41,15 @@ const options = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-// A basket line for the picker: what it costs, and whether Walmart has an id for it
-const line = (key: string, cost: number, walmartItemId?: string): BasketLine =>
+// A basket line for the picker: what it costs, and whether Walmart has a product id for it
+const line = (key: string, cost: number, walmartId?: string): BasketLine =>
   ({
     key,
     cost,
-    item: { name: `${key} name`, ...(walmartItemId ? { walmartItemId } : {}) },
+    item: {
+      name: `${key} name`,
+      ...(walmartId ? { grocers: { walmart: { productId: walmartId } } } : {}),
+    },
   }) as BasketLine
 
 const renderSendToCart = (lines: BasketLine[] = []): void => {

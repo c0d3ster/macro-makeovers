@@ -237,13 +237,19 @@ amount, a new item, or `0` to drop a line. A build without them shops like the r
   `basketPrices` per build, and a warning when a listed build lands in a different `$` tier than
   its `costTier` says. The tier stays a judgment call, so the warning never blocks an import.
 - Quantities are stored to four decimal places.
-- Each item also carries how grocers find it. `walmartItemId` is the number at the end of its
-  walmart.com/ip URL, with `walmartItemId` on any larger size Walmart sells under its own id. Set
-  `walmartPackQuantity` when Walmart's product holds a different amount than `pack` (4 for a
-  4-count bag of an item priced by the 6-count, 3 for a 3 lb tray), and `walmartSubstitute` when
-  the id is a different product from the one priced. An item with no `walmartItemId` keeps
-  Walmart out of Send to cart for any basket that buys it, so map every item Walmart sells.
-  `searchTerm` is for Kroger, when the name doesn't read as a search.
+- Each item also says how grocers stock it, under `grocers` by grocer (`walmart`, `kroger`):
+  - `productId`: Walmart's is the number at the end of its walmart.com/ip URL, and Walmart takes
+    only items with one, so a basket buying an item without it can't go to Walmart. Map every
+    item Walmart sells. Kroger's is the 13 digit UPC, which pins the product in place of a search.
+  - `sizeProductIds`: ids for larger sizes, by pack label.
+  - `packQuantity`: when the grocer's product holds a different amount than `pack`, like 4 for
+    a 4-count bag of an item priced by the 6-count, or 3 for a 3 lb tray. The cart buys enough
+    to cover what the recipes use.
+  - `substitute`: the grocer's product name when it's a different product from the one priced.
+    The member sees it after sending.
+  - `searchTerm`: what to search that grocer for, over the item's own `searchTerm`.
+
+  Saving an item without `grocers` keeps its grocer entries.
 - Publishing needs basket lines. The editor's Publish button also flags a missing recipe photo,
   builds without their own photo, and items with no Walmart id, and asks before publishing past
   them.

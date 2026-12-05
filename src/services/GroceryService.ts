@@ -231,7 +231,7 @@ export class GroceryService {
           code === 'GROCER_NO_MATCHES'
             ? lines.length
             : code === 'GROCER_MISSING_ITEMS'
-              ? lines.filter(({ walmart }) => !walmart).length
+              ? lines.filter(({ products }) => !products?.[grocer]?.productId).length
               : 0,
       })
       if (error instanceof HandoffError) throw new GroceryError(error.code, error.message)

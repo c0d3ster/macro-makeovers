@@ -8,7 +8,7 @@ const build = (key: string, overrides: Record<string, unknown> = {}) =>
   ({ key, label: `${key} label`, isDefault: false, listed: true, ...overrides }) as never
 
 const ITEMS = [
-  { key: 'chicken', name: 'Chicken breast', walmartItemId: '1' },
+  { key: 'chicken', name: 'Chicken breast', grocers: { walmart: { productId: '1' } } },
   { key: 'tahini', name: 'Tahini' },
   { key: 'pita', name: 'Pita' },
 ]
@@ -41,7 +41,7 @@ describe('publishChecklist', () => {
     expect(checks['build-photos']?.detail).toBe('beef label shows the recipe photo.')
   })
 
-  it('names items with no Walmart id, build lines included', () => {
+  it('names items with no Walmart product id, build lines included', () => {
     const { walmart } = byId(
       publishChecklist({
         recipe: {
@@ -55,7 +55,7 @@ describe('publishChecklist', () => {
     )
 
     expect(walmart).toMatchObject({ ok: false, blocking: false })
-    expect(walmart?.detail).toMatch(/^No Walmart item id for Tahini, Pita,/)
+    expect(walmart?.detail).toMatch(/^No Walmart product id for Tahini, Pita,/)
   })
 
   it('skips unlisted builds and the featured one when checking build photos', () => {

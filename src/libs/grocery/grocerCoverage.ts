@@ -1,29 +1,23 @@
-import type { BasketItem, BasketLine } from '@/libs/basket'
+import type { BasketItem, BasketLine, GrocerProduct } from '@/libs/basket'
 
-import type { GrocerId, WalmartProduct } from './groceryTypes'
+import type { GrocerId } from './groceryTypes'
 
-// Which basket items each grocer can put in a cart. Kroger and Instacart search their catalog for
-// every line, so they take any item. Walmart needs an item id from the price book.
+// Which basket items each grocer can put in a cart. Grocers that search their catalog (Kroger,
+// Instacart) take any item. Grocers that need a product id (Walmart) take only items whose price
+// book entry has one for them.
+const NEEDS_PRODUCT_ID: ReadonlySet<GrocerId> = new Set(['walmart'])
 
-export const walmartProductFor = (item: BasketItem): WalmartProduct | undefined => {
-  if (!item.walmartItemId) return undefined
-  const sizes = Object.fromEntries(
-    (item.sizes ?? []).flatMap(({ pack, walmartItemId }) =>
-      walmartItemId ? [[pack, walmartItemId]] : []
-    )
-  )
-  return {
-    id: item.walmartItemId,
-    ...(Object.keys(sizes).length > 0 ? { sizes } : {}),
-    ...(item.walmartPackQuantity ? { packQuantity: item.walmartPackQuantity } : {}),
-    ...(item.walmartSubstitute ? { substitute: item.walmartSubstitute } : {}),
-  }
-}
+const needsProductId = (grocer: GrocerId): boolean => NEEDS_PRODUCT_ID.has(grocer)
+
+const grocerProductFor = (
+  grocer: GrocerId,
+  item: BasketItem
+): GrocerProduct | undefined => item.grocers?.[grocer]
 
 export const grocerTakes = (grocer: GrocerId, item: BasketItem): boolean =>
-  grocer !== 'walmart' || walmartProductFor(item) !== undefined
+  !needsProductId(grocer) || Boolean(grocerProductFor(grocer, item)?.productId)
 
-export type GrocerCart = {
+type GrocerCart = {
   // What the cart should come to before fees, priced the way the basket prices the trip
   subtotal: number
   // Lines still to buy that this grocer can't take
@@ -43,3 +37,14 @@ export const grocerCart = (
     missing: toBuy.filter(({ item }) => !grocerTakes(grocer, item)),
   }
 }
+
+// How many of a grocer's units cover a line. A product that holds a different amount than the
+// price book's pack buys enough to cover what the recipes use: 6 eggs from 4-count packs is 2.
+// Otherwise it is the line's own pack count.
+export const unitsToBuy = (
+  { quantity, packCount }: { quantity: number; packCount: number },
+  product?: GrocerProduct
+): number =>
+  product?.packQuantity
+    ? Math.max(1, Math.ceil(quantity / product.packQuantity - 1e-9))
+    : packCount

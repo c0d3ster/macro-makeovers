@@ -1,19 +1,28 @@
 import { describe, expect, it } from 'vitest'
 
+import type { GrocerProduct } from '@/libs/basket'
+
 import type { HandoffLine } from './groceryTypes'
 
 import { testLine } from './testLines'
 import { createWalmartAdapter } from './walmartAdapter'
 
-const PRODUCTS: Record<string, HandoffLine['walmart']> = {
-  eggs: { id: '111', sizes: { '12 ct': '112' } },
-  milk: { id: '222' },
-  chicken: { id: '333', packQuantity: 3 },
-  avocado: { id: '444', packQuantity: 4, substitute: 'Fresh Hass Avocados, 4 count bag' },
+const PRODUCTS: Record<string, GrocerProduct> = {
+  eggs: { productId: '111', sizeProductIds: { '12 ct': '112' } },
+  milk: { productId: '222' },
+  chicken: { productId: '333', packQuantity: 3 },
+  avocado: {
+    productId: '444',
+    packQuantity: 4,
+    substitute: 'Fresh Hass Avocados, 4 count bag',
+  },
 }
 
 const walmartLine = (key: string, overrides: Partial<HandoffLine> = {}): HandoffLine =>
-  testLine(key, { walmart: PRODUCTS[key], ...overrides })
+  testLine(key, {
+    ...(PRODUCTS[key] ? { products: { walmart: PRODUCTS[key] } } : {}),
+    ...overrides,
+  })
 
 const itemsParam = async (...lines: HandoffLine[]): Promise<string | null> => {
   const { url } = await createWalmartAdapter().handoff({ lines })

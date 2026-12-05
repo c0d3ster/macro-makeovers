@@ -13,7 +13,7 @@ export type PublishCheck = {
   detail?: string
 }
 
-type ChecklistItem = { key: string; name: string; walmartItemId?: string }
+type ChecklistItem = { key: string; name: string; grocers?: { walmart?: { productId?: string } } }
 
 type ChecklistInput = {
   recipe: Pick<RecipeImportInput, 'basketLines' | 'builds'>
@@ -58,7 +58,9 @@ export const publishChecklist = ({
   const byKey = new Map(items.map((item) => [item.key, item]))
   const notAtWalmart = keysBought(recipe)
     .map((key) => byKey.get(key))
-    .filter((item): item is ChecklistItem => item !== undefined && !item.walmartItemId)
+    .filter(
+      (item): item is ChecklistItem => item !== undefined && !item.grocers?.walmart?.productId
+    )
 
   return [
     {
@@ -95,7 +97,7 @@ export const publishChecklist = ({
       blocking: false,
       ...(notAtWalmart.length > 0
         ? {
-            detail: `No Walmart item id for ${notAtWalmart
+            detail: `No Walmart product id for ${notAtWalmart
               .map(({ name }) => name)
               .join(', ')}, so Send to cart can't use Walmart for a basket with this recipe.`,
           }
