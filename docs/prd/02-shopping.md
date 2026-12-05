@@ -173,9 +173,11 @@ The member chooses where to shop instead of us picking one service for everyone.
   the redirect URI. Check how random-weight items take a quantity: the adapter rounds pounds up
   to whole units.
 - Instacart: parked. The adapter is built, but Instacart is ruled out for now, so it stays off.
-- Walmart: item ids live on the price book (`walmart_item_id`, with ids per pack size, a Walmart
-  pack quantity when its product holds a different amount, and a substitute name when it's a
-  different product). Send to cart shows every grocer's estimate and refuses a grocer that can't
+- Grocer products live on the price book, one row per item per grocer
+  (`basket_item_grocer_products`): a product id and ids per pack size, a pack quantity when the
+  grocer's product holds a different amount, a substitute name when it's a different product,
+  and a search override. Walmart needs the product id. Kroger uses it to pin a UPC, otherwise it
+  searches. Send to cart shows every grocer's estimate and refuses a grocer that can't
   take every item still to buy, naming those items. Test that the link lands in the grocery
   cart (not ship-to-home) so fresh and frozen items can be ordered, then recheck the map now and
   then for discontinued items.

@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -37,17 +38,6 @@ export const basketItems = pgTable('basket_items', {
   pricedOn: date('priced_on', { mode: 'string' }).notNull(),
   // What to search a grocer's catalog for. Null: the name works as the term.
   searchTerm: text('search_term'),
-  // Walmart's item id for the base pack. Null: Walmart can't take the item.
-  walmartItemId: text('walmart_item_id'),
-  // How much of the item's unit one Walmart unit holds, when it differs from the price book's
-  // pack. Null: the Walmart product matches the pack.
-  walmartPackQuantity: numeric('walmart_pack_quantity', {
-    precision: 10,
-    scale: 4,
-    mode: 'number',
-  }),
-  // The Walmart product's name when it isn't the product the price book priced
-  walmartSubstitute: text('walmart_substitute'),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
     .defaultNow()
     .notNull(),
@@ -67,10 +57,32 @@ export const basketItemSizes = pgTable(
       mode: 'number',
     }).notNull(),
     price: numeric('price', { precision: 8, scale: 2, mode: 'number' }).notNull(),
-    // Walmart's item id for this size, when it has its own
-    walmartItemId: text('walmart_item_id'),
   },
   (table) => [primaryKey({ columns: [table.itemKey, table.packQuantity] })]
+)
+
+// One item at one grocer: its product id, sizes, pack quantity, substitute, and search override
+export const basketItemGrocerProducts = pgTable(
+  'basket_item_grocer_products',
+  {
+    itemKey: text('item_key')
+      .notNull()
+      .references(() => basketItems.key, { onDelete: 'cascade' }),
+    grocer: text('grocer').notNull(),
+    productId: text('product_id'),
+    sizeProductIds: jsonb('size_product_ids').$type<Record<string, string>>(),
+    packQuantity: numeric('pack_quantity', {
+      precision: 10,
+      scale: 4,
+      mode: 'number',
+    }),
+    substitute: text('substitute'),
+    searchTerm: text('search_term'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.itemKey, table.grocer] })]
 )
 
 // What one batch of a recipe buys, in each item's unit

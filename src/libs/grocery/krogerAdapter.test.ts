@@ -96,6 +96,37 @@ describe('createKrogerAdapter', () => {
     })
   })
 
+  it('uses a pinned UPC, a search override, pack quantity, and substitute from the price book', async () => {
+    const { adapter, calls } = setup({ products: { 'large brown eggs': '0002' } })
+
+    const result = await adapter.handoff({
+      lines: [
+        testLine('milk', {
+          products: { kroger: { productId: '0001', substitute: 'Kroger fat free milk' } },
+        }),
+        testLine('eggs', {
+          quantity: 6,
+          products: { kroger: { searchTerm: 'large brown eggs', packQuantity: 4 } },
+        }),
+      ],
+      storeId: 's',
+    })
+
+    const searches = calls.filter(({ url }) => url.includes('/v1/products'))
+
+    expect(searches.map(({ url }) => new URL(url).searchParams.get('filter.term'))).toEqual([
+      'large brown eggs',
+    ])
+
+    const cart = calls.find(({ url }) => url.endsWith('/v1/cart/add'))
+
+    expect(JSON.parse(String(cart?.init?.body)).items).toEqual([
+      { upc: '0001', quantity: 1, modality: 'PICKUP' },
+      { upc: '0002', quantity: 2, modality: 'PICKUP' },
+    ])
+    expect(result.substitutes?.map(({ product }) => product)).toEqual(['Kroger fat free milk'])
+  })
+
   it('totals the store prices of what it sent, sale prices first', async () => {
     const { adapter } = setup({
       products: { 'eggs term': '1', 'milk term': '2', 'cheese term': '3' },

@@ -15,18 +15,42 @@ const STORE_SECTIONS = [
 const text = z.string().trim().min(1)
 const amount = z.number().positive()
 const price = z.number().min(0)
-const walmartItemId = z
+const productId = z
   .string()
   .trim()
-  .regex(/^\d+$/, 'A Walmart item id is the number at the end of a walmart.com/ip URL')
+  .regex(/^\d+$/, "A product id is digits only, like the number at the end of a walmart.com/ip URL")
+
+const GROCER_KEYS = ['kroger', 'walmart', 'instacart'] as const
+
+const grocerProductSchema = z.object({
+  productId: productId
+    .optional()
+    .describe(
+      "The grocer's id for the item's own pack. Walmart: the number at the end of its walmart.com/ip URL, required for Walmart to take the item. Kroger: the 13 digit UPC, which pins the product in place of a search."
+    ),
+  sizeProductIds: z
+    .record(text, productId)
+    .optional()
+    .describe('Ids for larger sizes the grocer sells under their own id, by the size\'s pack label, like {"12 ct": "145051970"}'),
+  packQuantity: amount
+    .optional()
+    .describe(
+      "Only when the grocer's product holds a different amount than pack: how much of unit one of its units holds, like 4 for a 4-count bag when pack is \"6 ct\", or 3 for a 3 lb tray of an item in lb. Trays sold in a weight range use the low end. The cart buys enough units to cover what the recipes use."
+    ),
+  substitute: text
+    .optional()
+    .describe(
+      'Only when the product is different from the one priced (another brand or style): its name as the grocer lists it, like "Great Value Marinara". Shown to the member after sending.'
+    ),
+  searchTerm: text
+    .optional()
+    .describe("What to search this grocer for, when the item's own term finds the wrong thing there"),
+})
 
 const packSizeSchema = z.object({
   pack: text.describe('The larger pack as the shelf labels it, like "32 oz tub"'),
   packQuantity: amount.describe("How much of the item's unit this pack holds"),
   price: price.describe('Lowest price found for this pack'),
-  walmartItemId: walmartItemId
-    .optional()
-    .describe("Walmart's item id for this size, when Walmart sells it under its own id"),
 })
 
 // One product as it is sold, in the shared price book every recipe's basketLines point at
@@ -68,22 +92,13 @@ export const basketItemSchema = z
     searchTerm: text
       .optional()
       .describe(
-        'What to search Kroger for, like "boneless beef chuck roast". Leave it out when the name, minus any brand in brackets, reads as a search already.'
+        'What to search grocers for, like "boneless beef chuck roast". Leave it out when the name, minus any brand in brackets, reads as a search already.'
       ),
-    walmartItemId: walmartItemId
+    grocers: z
+      .partialRecord(z.enum(GROCER_KEYS), grocerProductSchema)
       .optional()
       .describe(
-        "Walmart's item id for the base pack: the number at the end of its walmart.com/ip URL. Without one, Send to cart can't use Walmart for a basket with this item, so find one for every item Walmart sells."
-      ),
-    walmartPackQuantity: amount
-      .optional()
-      .describe(
-        "Only when Walmart's product holds a different amount than pack: how much of unit one Walmart unit holds, like 4 for a 4-count bag when pack is \"6 ct\", or 48 for a 3 lb tray of an item in oz. Trays sold in a weight range use the low end. The cart buys enough Walmart units to cover what the recipes use."
-      ),
-    walmartSubstitute: text
-      .optional()
-      .describe(
-        'Only when the Walmart item id is a different product from the one priced (another brand or style): its name as Walmart lists it, like "Great Value Marinara". Shown to the member after sending.'
+        'How each grocer stocks the item. Walmart takes only items with a walmart productId, so give every item Walmart sells one. Kroger and Instacart search, so they need an entry only to pin a product, change the search, or note a substitute.'
       ),
     sizes: z
       .array(packSizeSchema)
@@ -93,14 +108,17 @@ export const basketItemSchema = z
       ),
   })
   .superRefine((item, ctx) => {
-    ;(['walmartPackQuantity', 'walmartSubstitute'] as const).forEach((field) => {
-      if (item[field] !== undefined && !item.walmartItemId) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [field],
-          message: 'This needs a Walmart item id',
-        })
-      }
+    Object.entries(item.grocers ?? {}).forEach(([grocer, product]) => {
+      const packs = new Set((item.sizes ?? []).map(({ pack }) => pack))
+      Object.keys(product?.sizeProductIds ?? {}).forEach((pack) => {
+        if (!packs.has(pack)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['grocers', grocer, 'sizeProductIds', pack],
+            message: `"${pack}" isn't one of this item's sizes`,
+          })
+        }
+      })
     })
     item.sizes?.forEach((size, index) => {
       if (size.packQuantity <= item.packQuantity) {

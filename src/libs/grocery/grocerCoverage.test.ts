@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BasketItem, BasketLine } from '@/libs/basket'
 
-import { grocerCart, grocerTakes, walmartProductFor } from './grocerCoverage'
+import { grocerCart, grocerTakes, unitsToBuy } from './grocerCoverage'
 
 const item = (overrides: Partial<BasketItem> = {}): BasketItem => ({
   name: 'Item',
@@ -16,40 +16,20 @@ const item = (overrides: Partial<BasketItem> = {}): BasketItem => ({
   ...overrides,
 })
 
-const line = (key: string, cost: number, walmartItemId?: string): BasketLine =>
-  ({ key, cost, item: item(walmartItemId ? { walmartItemId } : {}) }) as BasketLine
-
-describe('walmartProductFor', () => {
-  it('collects the base id, size ids by pack, pack quantity, and substitute', () => {
-    const product = walmartProductFor(
-      item({
-        walmartItemId: '1',
-        walmartPackQuantity: 3,
-        walmartSubstitute: 'Other brand',
-        sizes: [
-          { pack: '32 oz tub', packQuantity: 32, price: 5, walmartItemId: '2' },
-          { pack: '64 oz tub', packQuantity: 64, price: 9 },
-        ],
-      })
-    )
-
-    expect(product).toEqual({
-      id: '1',
-      sizes: { '32 oz tub': '2' },
-      packQuantity: 3,
-      substitute: 'Other brand',
-    })
-  })
-
-  it('is undefined without a base id', () => {
-    expect(walmartProductFor(item())).toBeUndefined()
-  })
-})
+const line = (key: string, cost: number, walmartId?: string): BasketLine =>
+  ({
+    key,
+    cost,
+    item: item(walmartId ? { grocers: { walmart: { productId: walmartId } } } : {}),
+  }) as BasketLine
 
 describe('grocerTakes', () => {
-  it('needs a Walmart id for Walmart and nothing for grocers that search', () => {
+  it('needs a product id at Walmart and nothing at grocers that search', () => {
     expect(grocerTakes('walmart', item())).toBe(false)
-    expect(grocerTakes('walmart', item({ walmartItemId: '1' }))).toBe(true)
+    expect(grocerTakes('walmart', item({ grocers: { walmart: { substitute: 'x' } } }))).toBe(
+      false
+    )
+    expect(grocerTakes('walmart', item({ grocers: { walmart: { productId: '1' } } }))).toBe(true)
     expect(grocerTakes('kroger', item())).toBe(true)
   })
 })
@@ -70,5 +50,17 @@ describe('grocerCart', () => {
 
   it('misses nothing at a grocer that searches', () => {
     expect(grocerCart('kroger', lines, new Set()).missing).toEqual([])
+  })
+})
+
+describe('unitsToBuy', () => {
+  it("covers what the recipes use in the grocer's own pack size", () => {
+    expect(unitsToBuy({ quantity: 6, packCount: 1 }, { packQuantity: 4 })).toBe(2)
+    expect(unitsToBuy({ quantity: 3.5, packCount: 4 }, { packQuantity: 3 })).toBe(2)
+  })
+
+  it("buys the basket's pack count when the grocer's pack matches", () => {
+    expect(unitsToBuy({ quantity: 6, packCount: 1 })).toBe(1)
+    expect(unitsToBuy({ quantity: 6, packCount: 1 }, { productId: '1' })).toBe(1)
   })
 })

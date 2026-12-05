@@ -7,8 +7,23 @@ export type PackSize = {
   pack: string
   packQuantity: number
   price: number
-  // Walmart's item id for this size, when it has its own
-  walmartItemId?: string
+}
+
+// The grocers a basket item can map to. Mirrors GrocerId in src/libs/grocery.
+export type GrocerKey = 'kroger' | 'walmart' | 'instacart'
+
+// One item at one grocer. Grocers that need ids (Walmart) take an item only with a productId.
+export type GrocerProduct = {
+  // The grocer's id for the item's own pack (Walmart item id, Kroger UPC)
+  productId?: string
+  // Ids for larger sizes, by the size's pack label
+  sizeProductIds?: Record<string, string>
+  // How much of the item's unit one of the grocer's units holds, when it differs from the pack
+  packQuantity?: number
+  // The grocer's product name when it isn't the product priced
+  substitute?: string
+  // What to search this grocer for, over the item's own term
+  searchTerm?: string
 }
 
 // One product as it is sold
@@ -37,12 +52,8 @@ export type BasketItem = {
   pricedOn?: string
   // What to search a grocer's catalog for, when the name doesn't make a good term
   searchTerm?: string
-  // Walmart's item id for the base pack. Without one, Walmart can't take the item.
-  walmartItemId?: string
-  // How much of `unit` one Walmart unit holds, when it differs from the pack above
-  walmartPackQuantity?: number
-  // The Walmart product's name when it isn't the product priced here
-  walmartSubstitute?: string
+  // How each grocer stocks it
+  grocers?: Partial<Record<GrocerKey, GrocerProduct>>
 }
 
 // A build that shops differently from its recipe, like beef in place of turkey

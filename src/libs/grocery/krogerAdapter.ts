@@ -6,6 +6,7 @@ import type {
 } from './groceryTypes'
 import type { KrogerClient } from './krogerApi'
 
+import { unitsToBuy } from './grocerCoverage'
 import { HandoffError } from './groceryTypes'
 import { krogerShelfPrice } from './krogerApi'
 
@@ -60,7 +61,8 @@ type KrogerAdapterConfig = {
 }
 
 // Kroger: a real cart at the member's own store, at in-store prices with their digital coupons.
-// Each line is searched at the store for a UPC, then the matches go into the cart for pickup.
+// Each line is searched at the store for a UPC, unless the price book pins one, then the matches
+// go into the cart for pickup.
 // The public Cart API can add but not read or remove, so a second send adds the items again.
 export const createKrogerAdapter = ({
   client,
@@ -76,16 +78,17 @@ export const createKrogerAdapter = ({
         'Connect your Kroger account to send your basket.'
       )
 
-    const found = await mapInBatches(lines, SEARCH_CONCURRENCY, async (line) => ({
-      line,
-      product: await client.findProduct(line.searchTerm, storeId),
-    }))
-    const matched = found.flatMap(({ line, product }) =>
-      product?.upc ? [{ line, upc: product.upc, price: krogerShelfPrice(product) }] : []
+    const found = await mapInBatches(lines, SEARCH_CONCURRENCY, async (line) => {
+      const mapped = line.products?.kroger
+      // A pinned UPC skips the search, so the store's price for it is unknown
+      if (mapped?.productId) return { line, upc: mapped.productId, price: undefined }
+      const product = await client.findProduct(mapped?.searchTerm ?? line.searchTerm, storeId)
+      return { line, upc: product?.upc, price: product ? krogerShelfPrice(product) : undefined }
+    })
+    const matched = found.flatMap(({ line, upc, price }) =>
+      upc ? [{ line, upc, price, quantity: unitsToBuy(line, line.products?.kroger) }] : []
     )
-    const unmatched: HandoffLine[] = found
-      .filter(({ product }) => !product?.upc)
-      .map(({ line }) => line)
+    const unmatched: HandoffLine[] = found.filter(({ upc }) => !upc).map(({ line }) => line)
     if (matched.length === 0)
       throw new HandoffError(
         'GROCER_NO_MATCHES',
@@ -94,7 +97,7 @@ export const createKrogerAdapter = ({
 
     await client.addToCart(
       memberToken,
-      matched.map(({ line, upc }) => ({ upc, quantity: line.packCount }))
+      matched.map(({ upc, quantity }) => ({ upc, quantity }))
     )
     // The cart link is a nicety: if the store lookup fails, kroger.com still works
     const chain = await client.storeChain(storeId).catch(() => undefined)
@@ -102,16 +105,21 @@ export const createKrogerAdapter = ({
     // The store's prices for what went in, so the member sees a total before checkout
     const priced = matched.filter(({ price }) => price !== undefined)
     const total = priced.reduce(
-      (sum, { line, price = 0 }) => sum + price * line.packCount,
+      (sum, { quantity, price = 0 }) => sum + price * quantity,
       0
     )
 
+    const substitutes = matched.flatMap(({ line }) => {
+      const product = line.products?.kroger?.substitute
+      return product ? [{ line, product }] : []
+    })
     return {
       grocer: 'kroger',
       url: krogerCartUrl(chain),
       matched: matched.map(({ line }) => line),
       unmatched,
       storePrices: { total, unpricedCount: matched.length - priced.length },
+      ...(substitutes.length > 0 ? { substitutes } : {}),
     }
   }
 
