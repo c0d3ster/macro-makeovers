@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { BackLink } from '@/components/atoms'
 import {
+  CopyDraftLinkButton,
   RecipeDeleteButton,
   RecipePublishControls,
 } from '@/components/molecules'
@@ -60,6 +61,7 @@ const EditRecipePage = async ({
       }
       toolbarEnd={
         <RecipePublishControls id={id} slug={recipe.slug} status={status} checks={checks}>
+          {status === 'draft' && <CopyDraftLinkButton slug={recipe.slug} />}
           <RecipeDeleteButton
             id={id}
             title={recipe.title}

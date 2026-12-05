@@ -1,4 +1,5 @@
 export * from './ConfirmDialog'
+export * from './CopyDraftLinkButton'
 export * from './ImportResultPanel'
 export * from './InlineFields'
 export * from './OAuthConsentCard'
