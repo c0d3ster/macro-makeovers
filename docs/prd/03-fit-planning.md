@@ -119,7 +119,7 @@ A separate table keeps the auth-linked `users` row small.
 
 ### Problem
 
-Ingredients are stored mostly as free text (`raw`). The implementation plan names parsing quality as the biggest risk. The basket (PRD 02 phase 1) runs on hand-written ingredient lines for now, and those do not follow recipe edits. The basket, the meal planner, and ordering can all stay correct only if quantities, units, and names are structured and consistent.
+Ingredients are stored mostly as free text (`raw`). Parsing quality is the biggest risk here. The basket (PRD 02 phase 1) runs on hand-written ingredient lines for now, and those do not follow recipe edits. The basket, the meal planner, and ordering can all stay correct only if quantities, units, and names are structured and consistent.
 
 ### Goal
 

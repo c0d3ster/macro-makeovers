@@ -121,6 +121,7 @@ Built with Vercel Analytics custom events. The event list, where each is sent, a
 - Does the owner have an existing audience to seed the launch?
 - Trademark risk on comparison pages. Have the copy checked before they go live.
 - Competitor search clicks can be expensive. Keep that test capped until cost per paid member is known.
+- Supabase free tier. Free projects can pause after inactivity and limits change, so check current terms before ads send traffic. ISR keeps cached pages serving, and the paid plan is the fix.
 
 ### Tasks
 

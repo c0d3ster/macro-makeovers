@@ -156,7 +156,7 @@ content/
 ├── recipes/          # Seed recipe JSON for a fresh local database
 ├── book/             # Book intro and recipe order
 └── guides/           # About and guide prose, shared by the site and the book
-docs/                 # Import and deployment how-tos, PRDs, cost data
+docs/                 # How-tos, PRDs, and grocery and market research
 scripts/              # Recipe import, book build, photo backfill
 supabase/             # Local stack config and SQL migrations
 src/

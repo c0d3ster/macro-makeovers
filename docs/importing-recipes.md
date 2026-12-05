@@ -106,9 +106,6 @@ pnpm recipe:import exports/recipes/draft --overwrite
 
 The basket items those recipes use have to be in dev first, and photos don't come along.
 
-`docs/recipes.md` is the original book the first 14 seeds were parsed from (`pnpm recipe:parse`).
-It stays for that parser and its tests. Nothing in the book build reads it.
-
 Not every part of the original book maps onto a field. Toppings and option tables are kept whole as
 `levers` notes, and per-batch and per-slider nutrition rows
 are skipped because they derive from the per-serving rows.
@@ -289,8 +286,8 @@ becomes a build once its macros are confirmed.
 - Variants are one level deep: a variant cannot be a base, and a recipe that
   has variants cannot become one.
 - A family's price range is computed from the base and its variants when it is
-  shown, so it cannot go stale. The tiers behind it are in
-  [`cost-estimates.md`](./cost-estimates.md), and a test checks they agree.
+  shown, so it cannot go stale. The tier bands are in
+  `content/guides/reading-recipes.md`.
 
 ## Importing into the hosted project
 

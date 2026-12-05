@@ -34,7 +34,6 @@
     "db:push": "supabase db push --remote",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types --lang=typescript > src/libs/supabase/database.types.ts && prettier --write src/libs/supabase/database.types.ts",
-    "recipe:parse": "tsx scripts/recipesToJson.ts",
     "book:pdf": "tsx --env-file=.env --env-file-if-exists=.env.local scripts/buildBook.ts",
     "book:pdf:prod": "tsx --env-file=.env.production --env-file-if-exists=.env.production.local scripts/buildBook.ts",
     "book:upload": "tsx --env-file=.env --env-file-if-exists=.env.local scripts/uploadBook.ts",
