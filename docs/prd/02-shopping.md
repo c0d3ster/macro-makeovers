@@ -71,7 +71,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 
 ### Requirements
 
-1. **Done.** The pricing math is pure, tested functions in `src/libs/basket/basketMath.ts`: pool lines, pack sizes, prorated cost, savings against recipes as written, per-recipe shares, leftovers, and bundle ranking. The rules match `docs/shopping-list-data.md`.
+1. **Done.** The pricing math is pure, tested functions in `src/libs/basket/basketMath.ts`: pool lines, pack sizes, prorated cost, savings against recipes as written, per-recipe shares, leftovers, and bundle ranking.
 2. **Changed.** Price data lives in the database: `basket_items` and `basket_item_sizes` are the price book, each with a `section` (produce, meat, dairy, bakery, frozen, pantry, spices) for grouping, `pantry` and `perishable` flags, optional larger sizes, and where and when its price was found (`price_source`, `is_estimate`, `priced_on`). Each recipe carries its `basketLines` (`recipe_basket_lines`) and per-build changes (`recipe_build_basket_lines`, the builds spec) through import. The basket math takes the catalog as an argument, loaded on the server by `BasketRepository`.
 3. **Changed.** Import rejects a line whose item key is not in the price book, a build change on a recipe with no lines, and a build left with nothing to buy. Build keys are checked by the import schema. A test checks every seed line names a seed item and every seed recipe's tier matches its prices. Recipes without basket lines do not show "Add to basket", and publishing a recipe with no basket lines is refused.
 4. **Open.** Signed-out baskets live in browser storage (done). On sign-in, the browser basket merges into the account basket (recipes combined, the higher servings kept), then browser storage clears (open).
@@ -210,7 +210,7 @@ Map canonical ingredients to basket price items so basket lines are derived from
 **Basket**
 
 - Drift. The lines now live on the recipe, so an edit shows them beside the ingredients and the tier warning catches large changes, but nothing ties a line to an ingredient until PRD 03 phase 2.
-- Builds without price lines. A build with no entry in the data shops like the recipe. That is right for builds that only change portions, but a new build that buys something different needs its own lines. The flank lines (`9a` in `docs/basket-data.json`) are now the bulgogi `flank` build, and the Costco lines (`11a`) the Pollo Asado `costco` build.
+- Builds without price lines. A build with no entry in the data shops like the recipe. That is right for builds that only change portions, but a new build that buys something different needs its own lines.
 - Sides and sauces. A dish's lines already include the side or sauce it uses (the corn pico on the Taco Grillers, the mango salsa on Pollo Asado), scaled to the amount each build uses: the rice bowl carries 1.5 pico servings per serving. The pico and salsa also have entries of their own, marked `component`, so they can be shopped alone but never come up as a pairing or a suggestion. When lines come from recipes (PRD 03 phase 2), they have to follow component links and their build scopes, or the trip will miss or double those items.
 - Stale prices. Decide how often the snapshot gets refreshed. Its date shows under the list.
 - Whether the summary also shows total protein for the trip. It fits the book, but keep the line short.
