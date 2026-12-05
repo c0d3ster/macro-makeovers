@@ -11,6 +11,7 @@ import {
 import { RecipeForm } from '@/components/organisms'
 import { RecipeEditorTemplate } from '@/components/templates'
 import { Env } from '@/libs/Env'
+import { publishChecklist } from '@/libs/recipes'
 import { logger } from '@/libs/Logger'
 
 import { loadBasketItems, loadEditableRecipe } from '../../../loadAdminRecipes'
@@ -38,6 +39,12 @@ const EditRecipePage = async ({
   ])
   if (!editable) notFound()
   const { recipe, status, imageUrl, buildImages } = editable
+  const checks = publishChecklist({
+    recipe,
+    ...(imageUrl ? { imageUrl } : {}),
+    buildImages,
+    items: basketItems,
+  })
 
   return (
     <RecipeEditorTemplate
@@ -52,7 +59,7 @@ const EditRecipePage = async ({
         </>
       }
       toolbarEnd={
-        <RecipePublishControls id={id} slug={recipe.slug} status={status}>
+        <RecipePublishControls id={id} slug={recipe.slug} status={status} checks={checks}>
           <RecipeDeleteButton
             id={id}
             title={recipe.title}

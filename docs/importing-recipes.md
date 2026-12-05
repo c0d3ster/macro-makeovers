@@ -237,6 +237,16 @@ amount, a new item, or `0` to drop a line. A build without them shops like the r
   `basketPrices` per build, and a warning when a listed build lands in a different `$` tier than
   its `costTier` says. The tier stays a judgment call, so the warning never blocks an import.
 - Quantities are stored to four decimal places.
+- Each item also carries how grocers find it. `walmartItemId` is the number at the end of its
+  walmart.com/ip URL, with `walmartItemId` on any larger size Walmart sells under its own id. Set
+  `walmartPackQuantity` when Walmart's product holds a different amount than `pack` (4 for a
+  4-count bag of an item priced by the 6-count, 3 for a 3 lb tray), and `walmartSubstitute` when
+  the id is a different product from the one priced. An item with no `walmartItemId` keeps
+  Walmart out of Send to cart for any basket that buys it, so map every item Walmart sells.
+  `searchTerm` is for Kroger, when the name doesn't read as a search.
+- Publishing needs basket lines. The editor's Publish button also flags a missing recipe photo,
+  builds without their own photo, and items with no Walmart id, and asks before publishing past
+  them.
 - The admin editor has a Basket section for the lines, each build's changes, and live cost per
   serving.
 

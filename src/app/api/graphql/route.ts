@@ -23,6 +23,7 @@ const CLIENT_SAFE_CODES = new Set([
   'GROCER_STORE_REQUIRED',
   'GROCER_UNAVAILABLE',
   'GROCER_NO_MATCHES',
+  'GROCER_MISSING_ITEMS',
 ])
 
 const server = new ApolloServer({

@@ -173,8 +173,10 @@ The member chooses where to shop instead of us picking one service for everyone.
   the redirect URI. Check how random-weight items take a quantity: the adapter rounds pounds up
   to whole units.
 - Instacart: parked. The adapter is built, but Instacart is ruled out for now, so it stays off.
-- Walmart: 124 of 128 price items are mapped in `walmartItems.ts` (2026-11-30), with ids per pack
-  size and pounds per unit for items priced by weight. Test that the link lands in the grocery
+- Walmart: item ids live on the price book (`walmart_item_id`, with ids per pack size, a Walmart
+  pack quantity when its product holds a different amount, and a substitute name when it's a
+  different product). Send to cart shows every grocer's estimate and refuses a grocer that can't
+  take every item still to buy, naming those items. Test that the link lands in the grocery
   cart (not ship-to-home) so fresh and frozen items can be ordered, then recheck the map now and
   then for discontinued items.
 - Fees: Walmart ($6.99) and Kroger-family stores, Harris Teeter included ($4.95), charge a pickup

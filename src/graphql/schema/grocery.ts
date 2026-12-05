@@ -133,6 +133,20 @@ export class HandoffLineResult {
   display!: string
 }
 
+@ObjectType('HandoffSubstitute', {
+  description: 'A line the grocer filled with a different product than the one priced',
+})
+export class HandoffSubstitute {
+  @Field(() => String)
+  key!: string
+
+  @Field(() => String, { description: 'The item as the shopping list names it' })
+  name!: string
+
+  @Field(() => String, { description: "The grocer's product that fills it" })
+  product!: string
+}
+
 @ObjectType('GroceryHandoff')
 export class GroceryHandoff {
   @Field(() => Grocer)
@@ -147,6 +161,10 @@ export class GroceryHandoff {
   // Lines the grocer could not take, shown to the member
   @Field(() => [HandoffLineResult])
   unmatched!: HandoffLineResult[]
+
+  // Lines filled with a different product than the one priced, like another brand
+  @Field(() => [HandoffSubstitute])
+  substitutes!: HandoffSubstitute[]
 
   // What the sent items cost at the member's store, from grocers that report prices (Kroger)
   @Field(() => Float, { nullable: true })

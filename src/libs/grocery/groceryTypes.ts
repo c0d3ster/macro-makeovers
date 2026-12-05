@@ -13,6 +13,16 @@ export type HandoffMeasure = {
   unit: string
 }
 
+// A line's Walmart product: the id for the item's base pack and ids for larger sizes by pack
+// label. packQuantity is set when one Walmart unit holds a different amount than the price
+// book's pack, in the item's unit. substitute names a different product than the one priced.
+export type WalmartProduct = {
+  id: string
+  sizes?: Record<string, string>
+  packQuantity?: number
+  substitute?: string
+}
+
 // One line of the basket as a grocer sees it: what the basket would buy, ready to search
 export type HandoffLine = {
   // The basket item key
@@ -27,9 +37,13 @@ export type HandoffLine = {
   packs: { pack: string; count: number }[]
   // Pounds to buy, for items priced by weight
   pounds?: number
+  // What the recipes use, in the item's unit
+  quantity: number
   measures: HandoffMeasure[]
   // What the shopping list says to grab, like "2 × 16 oz tub"
   display: string
+  // The Walmart product, when the price book has one for the item
+  walmart?: WalmartProduct
 }
 
 // A store the member picked, like a Kroger location
@@ -52,6 +66,8 @@ export type HandoffResult = {
   matched: HandoffLine[]
   // Lines the grocer could not take. Shown to the member, never dropped.
   unmatched: HandoffLine[]
+  // Lines filled with a different product than the one priced, like another brand
+  substitutes?: { line: HandoffLine; product: string }[]
   // The store's own prices for what was sent, from grocers that report them (Kroger)
   storePrices?: { total: number; unpricedCount: number }
 }
@@ -66,6 +82,8 @@ export type HandoffErrorCode =
   | 'GROCER_UNAVAILABLE'
   // Nothing in the basket matched at this grocer
   | 'GROCER_NO_MATCHES'
+  // The grocer can't take some items, so it would leave them out of the cart
+  | 'GROCER_MISSING_ITEMS'
 
 export class HandoffError extends Error {
   constructor(

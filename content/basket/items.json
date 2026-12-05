@@ -11,7 +11,9 @@
     "perishable": false,
     "priceSource": "Y",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10414680",
+    "walmartPackQuantity": 3
   },
   {
     "key": "chicken_thigh",
@@ -25,7 +27,9 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "778091348",
+    "walmartPackQuantity": 2.75
   },
   {
     "key": "turkey",
@@ -39,7 +43,8 @@
     "perishable": false,
     "priceSource": "K",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "167794433"
   },
   {
     "key": "ground_beef",
@@ -52,7 +57,8 @@
     "pantry": false,
     "perishable": false,
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "22218203"
   },
   {
     "key": "pollo_asado",
@@ -65,7 +71,8 @@
     "pantry": false,
     "perishable": true,
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "precooked pollo asado chicken"
   },
   {
     "key": "ribeye",
@@ -79,7 +86,9 @@
     "perishable": false,
     "priceSource": "E",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "ribeye steak",
+    "walmartItemId": "1823515497"
   },
   {
     "key": "flank",
@@ -93,7 +102,10 @@
     "perishable": false,
     "priceSource": "K",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "flank steak",
+    "walmartItemId": "178881423",
+    "walmartPackQuantity": 0.58
   },
   {
     "key": "eye_of_round",
@@ -106,7 +118,10 @@
     "pantry": false,
     "perishable": false,
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "beef eye of round roast",
+    "walmartItemId": "643955543",
+    "walmartPackQuantity": 0.7
   },
   {
     "key": "chuck",
@@ -119,7 +134,10 @@
     "pantry": false,
     "perishable": false,
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "boneless beef chuck roast",
+    "walmartItemId": "8386854802",
+    "walmartPackQuantity": 1.6
   },
   {
     "key": "pork_chops",
@@ -133,7 +151,9 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "37342910",
+    "walmartPackQuantity": 1.07
   },
   {
     "key": "ham",
@@ -147,7 +167,9 @@
     "perishable": true,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "honey ham lunch meat",
+    "walmartItemId": "10292751"
   },
   {
     "key": "prosciutto",
@@ -161,7 +183,9 @@
     "perishable": true,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "prosciutto",
+    "walmartItemId": "762982447"
   },
   {
     "key": "canadian",
@@ -175,7 +199,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "canadian bacon",
+    "walmartItemId": "15680977"
   },
   {
     "key": "bacon",
@@ -194,9 +220,11 @@
       {
         "pack": "16 oz pack (~14 slices)",
         "packQuantity": 14,
-        "price": 4.49
+        "price": 4.49,
+        "walmartItemId": "44391087"
       }
-    ]
+    ],
+    "walmartItemId": "31952144"
   },
   {
     "key": "pouch",
@@ -210,7 +238,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "tuna pouch",
+    "walmartItemId": "22027024"
   },
   {
     "key": "albacore",
@@ -224,7 +254,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "chunk white albacore tuna",
+    "walmartItemId": "13448859"
   },
   {
     "key": "cottage",
@@ -243,14 +275,17 @@
       {
         "pack": "2 × 5.3 oz cups",
         "packQuantity": 10.6,
-        "price": 2.24
+        "price": 2.24,
+        "walmartItemId": "572795389"
       },
       {
         "pack": "16 oz tub",
         "packQuantity": 16,
-        "price": 3.99
+        "price": 3.99,
+        "walmartItemId": "12444446"
       }
-    ]
+    ],
+    "walmartItemId": "498548580"
   },
   {
     "key": "yogurt",
@@ -264,7 +299,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "nonfat plain greek yogurt cup",
+    "walmartItemId": "19857829"
   },
   {
     "key": "butter",
@@ -283,9 +320,12 @@
       {
         "pack": "1 lb (32 tbsp)",
         "packQuantity": 32,
-        "price": 3.19
+        "price": 3.19,
+        "walmartItemId": "26954458"
       }
-    ]
+    ],
+    "searchTerm": "salted butter sticks",
+    "walmartItemId": "1416786932"
   },
   {
     "key": "milk",
@@ -299,7 +339,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "fairlife fat free milk",
+    "walmartItemId": "43984342"
   },
   {
     "key": "eggs",
@@ -318,14 +360,18 @@
       {
         "pack": "12 ct",
         "packQuantity": 12,
-        "price": 1.97
+        "price": 1.97,
+        "walmartItemId": "145051970"
       },
       {
         "pack": "18 ct",
         "packQuantity": 18,
-        "price": 2.79
+        "price": 2.79,
+        "walmartItemId": "172844767"
       }
-    ]
+    ],
+    "searchTerm": "large eggs",
+    "walmartItemId": "172144435"
   },
   {
     "key": "eggwhites",
@@ -339,7 +385,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "13925176"
   },
   {
     "key": "cheddar",
@@ -353,7 +400,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "extra sharp white cheddar cheese block",
+    "walmartItemId": "197994641"
   },
   {
     "key": "parm",
@@ -372,9 +421,12 @@
       {
         "pack": "8 oz wedge",
         "packQuantity": 8,
-        "price": 5.99
+        "price": 5.99,
+        "walmartItemId": "10291406"
       }
-    ]
+    ],
+    "searchTerm": "grated parmesan cheese",
+    "walmartItemId": "187292653"
   },
   {
     "key": "provolone",
@@ -388,7 +440,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "sliced provolone cheese",
+    "walmartItemId": "10451510"
   },
   {
     "key": "cotija",
@@ -402,7 +456,8 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10451926"
   },
   {
     "key": "sour_cream",
@@ -421,9 +476,11 @@
       {
         "pack": "16 oz tub",
         "packQuantity": 16,
-        "price": 1.84
+        "price": 1.84,
+        "walmartItemId": "12335111"
       }
-    ]
+    ],
+    "walmartItemId": "12335110"
   },
   {
     "key": "rolls",
@@ -437,7 +494,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "king's hawaiian rolls",
+    "walmartItemId": "10421729"
   },
   {
     "key": "hoagie",
@@ -451,7 +510,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "hoagie rolls",
+    "walmartItemId": "10402933"
   },
   {
     "key": "tortilla",
@@ -465,7 +526,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "8 inch flour tortillas",
+    "walmartItemId": "10309357"
   },
   {
     "key": "panko",
@@ -479,7 +542,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "panko bread crumbs",
+    "walmartItemId": "21656980"
   },
   {
     "key": "flour",
@@ -498,9 +563,11 @@
       {
         "pack": "5 lb bag",
         "packQuantity": 80,
-        "price": 2.5
+        "price": 2.5,
+        "walmartItemId": "10403017"
       }
-    ]
+    ],
+    "walmartItemId": "19802852"
   },
   {
     "key": "cornstarch",
@@ -514,7 +581,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "54802256"
   },
   {
     "key": "brown_rice",
@@ -528,7 +596,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "13045034"
   },
   {
     "key": "black_rice",
@@ -542,7 +611,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "54276117"
   },
   {
     "key": "pasta",
@@ -556,7 +626,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "penne pasta",
+    "walmartItemId": "10534084"
   },
   {
     "key": "hashbrowns",
@@ -570,7 +642,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "diced hash browns frozen",
+    "walmartItemId": "10794791"
   },
   {
     "key": "saltines",
@@ -584,7 +658,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "saltine crackers",
+    "walmartItemId": "10315375"
   },
   {
     "key": "black_beans",
@@ -598,7 +674,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "22002646"
   },
   {
     "key": "kidney",
@@ -612,7 +689,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10534045"
   },
   {
     "key": "tomatoes",
@@ -626,7 +704,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10450990"
   },
   {
     "key": "tomato_paste",
@@ -640,7 +719,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10415519"
   },
   {
     "key": "broth",
@@ -659,9 +739,11 @@
       {
         "pack": "32 fl oz carton",
         "packQuantity": 32,
-        "price": 1.5
+        "price": 1.5,
+        "walmartItemId": "10899013"
       }
-    ]
+    ],
+    "walmartItemId": "10314956"
   },
   {
     "key": "corn",
@@ -675,7 +757,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10315427"
   },
   {
     "key": "avo_oil",
@@ -689,7 +772,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "474478048"
   },
   {
     "key": "olive_oil",
@@ -703,7 +787,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10315102"
   },
   {
     "key": "sesame_oil",
@@ -717,7 +802,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "110322105"
   },
   {
     "key": "soy",
@@ -736,9 +822,11 @@
       {
         "pack": "15 fl oz",
         "packQuantity": 15,
-        "price": 3.77
+        "price": 3.77,
+        "walmartItemId": "10452919"
       }
-    ]
+    ],
+    "walmartItemId": "10535103"
   },
   {
     "key": "worcest",
@@ -752,7 +840,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "12157940"
   },
   {
     "key": "brown_sugar",
@@ -766,7 +855,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10315012"
   },
   {
     "key": "garlic",
@@ -780,7 +870,9 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "garlic bulb",
+    "walmartItemId": "44391100"
   },
   {
     "key": "onion",
@@ -794,7 +886,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "51259212"
   },
   {
     "key": "red_onion",
@@ -808,7 +901,8 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "51259215"
   },
   {
     "key": "bell_green",
@@ -822,7 +916,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44390945"
   },
   {
     "key": "bell_red",
@@ -836,7 +931,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44391581"
   },
   {
     "key": "jalapeno",
@@ -850,7 +946,10 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "jalapeno peppers",
+    "walmartItemId": "44391018",
+    "walmartPackQuantity": 0.1
   },
   {
     "key": "habanero",
@@ -864,7 +963,9 @@
     "perishable": true,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "habanero peppers",
+    "walmartItemId": "51259374"
   },
   {
     "key": "lime",
@@ -878,7 +979,8 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44391008"
   },
   {
     "key": "lemon",
@@ -892,7 +994,8 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "41752773"
   },
   {
     "key": "avocado",
@@ -906,7 +1009,9 @@
     "perishable": true,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "hass avocado",
+    "walmartItemId": "44390949"
   },
   {
     "key": "broccoli",
@@ -920,7 +1025,9 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "51259378",
+    "walmartPackQuantity": 0.6
   },
   {
     "key": "spinach",
@@ -934,7 +1041,8 @@
     "perishable": true,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "13893738"
   },
   {
     "key": "cilantro",
@@ -948,7 +1056,8 @@
     "perishable": true,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "160597260"
   },
   {
     "key": "cherry_tom",
@@ -962,7 +1071,8 @@
     "perishable": true,
     "priceSource": "K",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10451313"
   },
   {
     "key": "celery",
@@ -976,7 +1086,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "51259411"
   },
   {
     "key": "pickles",
@@ -990,7 +1101,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10533388"
   },
   {
     "key": "herbs",
@@ -1004,7 +1116,9 @@
     "perishable": true,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "fresh dill",
+    "walmartItemId": "2623469649"
   },
   {
     "key": "basil",
@@ -1018,7 +1132,8 @@
     "perishable": true,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "3362616751"
   },
   {
     "key": "yukon",
@@ -1032,7 +1147,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "42700530"
   },
   {
     "key": "baby_pot",
@@ -1046,7 +1162,8 @@
     "perishable": false,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44391123"
   },
   {
     "key": "mango",
@@ -1060,7 +1177,8 @@
     "perishable": true,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "994998279"
   },
   {
     "key": "cucumber",
@@ -1074,7 +1192,8 @@
     "perishable": true,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44390954"
   },
   {
     "key": "pear",
@@ -1088,7 +1207,9 @@
     "perishable": true,
     "priceSource": "K",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "asian pear",
+    "walmartItemId": "539860003"
   },
   {
     "key": "ginger",
@@ -1102,7 +1223,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "44391005",
+    "walmartPackQuantity": 0.2
   },
   {
     "key": "scallions",
@@ -1116,7 +1239,8 @@
     "perishable": true,
     "priceSource": "U",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "51259361"
   },
   {
     "key": "sesame_seeds",
@@ -1130,7 +1254,8 @@
     "perishable": false,
     "priceSource": "T",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "614782809"
   },
   {
     "key": "oj",
@@ -1144,7 +1269,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "orange juice pulp free",
+    "walmartItemId": "35042673"
   },
   {
     "key": "achiote",
@@ -1158,7 +1285,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "548926063"
   },
   {
     "key": "adobo",
@@ -1172,7 +1300,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "chipotle peppers in adobo sauce",
+    "walmartItemId": "13424766"
   },
   {
     "key": "shrimp",
@@ -1186,7 +1316,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "raw peeled deveined shrimp",
+    "walmartItemId": "564272494"
   },
   {
     "key": "pine_nuts",
@@ -1205,9 +1337,11 @@
       {
         "pack": "4 oz tub",
         "packQuantity": 4,
-        "price": 9.99
+        "price": 9.99,
+        "walmartItemId": "804851997"
       }
-    ]
+    ],
+    "walmartItemId": "55019252"
   },
   {
     "key": "yogurt5",
@@ -1221,7 +1355,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "whole milk plain greek yogurt cup",
+    "walmartItemId": "182429846"
   },
   {
     "key": "corn_nsa",
@@ -1235,7 +1371,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "589659824"
   },
   {
     "key": "tomato_sauce",
@@ -1249,7 +1386,8 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10415493"
   },
   {
     "key": "corn_tortilla",
@@ -1263,7 +1401,9 @@
     "perishable": false,
     "priceSource": "M",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "white corn tortillas",
+    "walmartItemId": "15610880"
   },
   {
     "key": "quesadilla",
@@ -1277,7 +1417,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "oaxaca cheese",
+    "walmartItemId": "102181899"
   },
   {
     "key": "vinegar",
@@ -1296,9 +1438,12 @@
       {
         "pack": "32 fl oz bottle",
         "packQuantity": 32,
-        "price": 1.76
+        "price": 1.76,
+        "walmartItemId": "10450997"
       }
-    ]
+    ],
+    "searchTerm": "distilled white vinegar",
+    "walmartItemId": "282943102"
   },
   {
     "key": "sugar",
@@ -1312,7 +1457,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10315162"
   },
   {
     "key": "chili_powder",
@@ -1326,7 +1472,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "157643393"
   },
   {
     "key": "cumin",
@@ -1340,7 +1487,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "985501095"
   },
   {
     "key": "smoked_paprika",
@@ -1354,7 +1502,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "785841258"
   },
   {
     "key": "sweet_paprika",
@@ -1368,7 +1517,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "559839182"
   },
   {
     "key": "garlic_powder",
@@ -1382,7 +1532,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10535033"
   },
   {
     "key": "onion_powder",
@@ -1396,7 +1547,8 @@
     "perishable": false,
     "priceSource": "K",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "10535034"
   },
   {
     "key": "pepper",
@@ -1410,7 +1562,9 @@
     "perishable": false,
     "priceSource": "T",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "ground black pepper",
+    "walmartItemId": "44662573"
   },
   {
     "key": "cayenne",
@@ -1424,7 +1578,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "ground cayenne pepper",
+    "walmartItemId": "444055049"
   },
   {
     "key": "oregano",
@@ -1438,7 +1594,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "dried oregano",
+    "walmartItemId": "631368530"
   },
   {
     "key": "italian",
@@ -1452,7 +1610,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "walmartItemId": "637648335"
   },
   {
     "key": "blackening",
@@ -1466,7 +1625,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "blackening seasoning",
+    "walmartItemId": "10293323"
   },
   {
     "key": "lemon_pepper",
@@ -1480,7 +1641,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "lemon pepper seasoning",
+    "walmartItemId": "10804938"
   },
   {
     "key": "dill_dried",
@@ -1494,7 +1657,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "dried dill weed",
+    "walmartItemId": "929950821"
   },
   {
     "key": "red_pepper",
@@ -1508,7 +1673,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11"
+    "pricedOn": "2026-11-11",
+    "searchTerm": "crushed red pepper flakes",
+    "walmartItemId": "217612954"
   },
   {
     "pantry": false,
@@ -1522,7 +1689,8 @@
     "price": 5.99,
     "section": "meat",
     "priceSource": "U",
-    "isEstimate": false
+    "isEstimate": false,
+    "walmartItemId": "13281973"
   },
   {
     "pantry": false,
@@ -1536,7 +1704,8 @@
     "price": 2.5,
     "section": "pantry",
     "priceSource": "U",
-    "isEstimate": false
+    "isEstimate": false,
+    "walmartItemId": "114543253"
   },
   {
     "pantry": false,
@@ -1550,7 +1719,8 @@
     "price": 1.79,
     "section": "pantry",
     "priceSource": "U",
-    "isEstimate": false
+    "isEstimate": false,
+    "walmartItemId": "40265446"
   },
   {
     "pantry": false,
@@ -1564,7 +1734,8 @@
     "price": 5.42,
     "section": "dairy",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "10291406"
   },
   {
     "pantry": false,
@@ -1578,7 +1749,8 @@
     "price": 2.92,
     "section": "frozen",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "10805050"
   },
   {
     "pantry": false,
@@ -1620,7 +1792,9 @@
     "price": 9.97,
     "section": "meat",
     "priceSource": "X",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "44391338",
+    "walmartPackQuantity": 0.65
   },
   {
     "pantry": false,
@@ -1634,7 +1808,8 @@
     "price": 1.97,
     "section": "produce",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "16618670"
   },
   {
     "pantry": false,
@@ -1648,7 +1823,8 @@
     "price": 0.88,
     "section": "produce",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "44390947"
   },
   {
     "pantry": false,
@@ -1662,7 +1838,8 @@
     "price": 0.95,
     "section": "produce",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "44391040"
   },
   {
     "pantry": false,
@@ -1676,7 +1853,8 @@
     "price": 3.12,
     "section": "pantry",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "30894576"
   },
   {
     "pantry": false,
@@ -1690,7 +1868,8 @@
     "price": 2.97,
     "section": "pantry",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "25568349"
   },
   {
     "pantry": false,
@@ -1704,7 +1883,9 @@
     "price": 6.49,
     "section": "meat",
     "priceSource": "C",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "138022288",
+    "walmartPackQuantity": 3
   },
   {
     "pantry": false,
@@ -1718,7 +1899,8 @@
     "price": 3.42,
     "section": "produce",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "10532755"
   },
   {
     "pantry": false,
@@ -1732,7 +1914,8 @@
     "price": 3.28,
     "section": "dairy",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "34729673"
   },
   {
     "pantry": false,
@@ -1746,7 +1929,8 @@
     "price": 1.97,
     "section": "pantry",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "185310896"
   },
   {
     "pantry": false,
@@ -1760,7 +1944,8 @@
     "price": 0.86,
     "section": "pantry",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "10534041"
   },
   {
     "pantry": true,
@@ -1774,7 +1959,8 @@
     "price": 2.12,
     "section": "spices",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "567535646"
   },
   {
     "pantry": false,
@@ -1802,7 +1988,8 @@
     "price": 3.78,
     "section": "meat",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "10533366"
   },
   {
     "pantry": false,
@@ -1816,7 +2003,8 @@
     "price": 5.74,
     "section": "dairy",
     "priceSource": "W",
-    "isEstimate": true
+    "isEstimate": true,
+    "walmartItemId": "130192367"
   },
   {
     "key": "bacon_center",
@@ -1830,7 +2018,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": true,
-    "pricedOn": "2026-11-19"
+    "pricedOn": "2026-11-19",
+    "walmartItemId": "15570886"
   },
   {
     "key": "cream_cheese_lf",
@@ -1844,7 +2033,8 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": true,
-    "pricedOn": "2026-11-19"
+    "pricedOn": "2026-11-19",
+    "walmartItemId": "10295323"
   },
   {
     "key": "grass_fed_sirloin",
@@ -1858,7 +2048,9 @@
     "perishable": false,
     "priceSource": "W",
     "isEstimate": true,
-    "pricedOn": "2026-11-18"
+    "pricedOn": "2026-11-18",
+    "walmartItemId": "330655393",
+    "walmartPackQuantity": 0.5
   },
   {
     "key": "jasmine_rice",
@@ -1872,6 +2064,7 @@
     "perishable": false,
     "priceSource": "X",
     "isEstimate": true,
-    "pricedOn": "2026-11-17"
+    "pricedOn": "2026-11-17",
+    "walmartItemId": "36874820"
   }
 ]

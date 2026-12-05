@@ -66,7 +66,17 @@ const AdminPage = async (): Promise<ReactElement> => {
                 </p>
               </div>
               <div className='flex flex-wrap items-center gap-2'>
-                <RecipePublishButton id={id} status={status} />
+                {status === 'published' ? (
+                  <RecipePublishButton id={id} status={status} />
+                ) : (
+                  // Publishing goes through the editor, where the checklist is
+                  <Link
+                    href={`/admin/recipes/${id}/edit`}
+                    className='text-sm text-text-muted underline hover:text-text'
+                  >
+                    Review to publish
+                  </Link>
+                )}
                 <RecipeDeleteButton id={id} title={title} />
               </div>
             </li>
