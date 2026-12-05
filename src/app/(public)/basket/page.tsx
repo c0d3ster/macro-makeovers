@@ -41,6 +41,8 @@ const loadBasketRecipes = async (
     return Object.fromEntries([
       ...Object.entries(drafts),
       ...cards
+        // Variants ride on their base recipe's card, and can be in the basket too
+        .flatMap((card) => [card, ...(card.variants ?? [])])
         .filter(({ slug }) => hasBasketRecipe(catalog, slug))
         .flatMap(({ slug, title, imageUrl, builds }) => [
           [slug, { title, imageUrl }],

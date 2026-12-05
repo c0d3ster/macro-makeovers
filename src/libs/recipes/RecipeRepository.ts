@@ -713,10 +713,12 @@ export class RecipeRepository {
   // may see is decided here: every method for the public says "published" in its query.
   // The admin methods further down see drafts, so the caller must check the owner first.
 
-  // Published base recipes for the grid, A to Z. Variants are reached from their base recipe.
+  // Published base recipes for the grid, A to Z, each with its published variants A to Z. A
+  // variant has no card of its own: it shares its base recipe's spot, and a variant whose base is
+  // not published is left out.
   listPublishedCards = async (): Promise<RecipeCard[]> => {
     const rows = await this.database.query.recipes.findMany({
-      where: and(eq(recipes.status, 'published'), isNull(recipes.variantOf)),
+      where: eq(recipes.status, 'published'),
       orderBy: asc(recipes.title),
       with: {
         builds: true,
@@ -732,7 +734,7 @@ export class RecipeRepository {
 
     const shoppable = await this.listRecipeIdsWithBasketLines()
 
-    return rows.flatMap((row) => {
+    const cards = rows.flatMap((row) => {
       // A dish can list one component twice for different builds, and counts once
       const users = new Set(
         row.usedIn.flatMap(({ recipe }) =>
@@ -740,7 +742,22 @@ export class RecipeRepository {
         )
       )
       const card = toRecipeCard({ ...row, usedInCount: users.size })
-      return card ? [{ ...card, hasBasketLines: shoppable.has(row.id) }] : []
+      return card
+        ? [
+            {
+              row,
+              card: { ...card, hasBasketLines: shoppable.has(row.id) },
+            },
+          ]
+        : []
+    })
+
+    return cards.flatMap(({ row, card }) => {
+      if (row.variantOf) return []
+      const variants = cards
+        .filter((variant) => variant.row.variantOf === row.id)
+        .map((variant) => variant.card)
+      return [variants.length > 0 ? { ...card, variants } : card]
     })
   }
 
