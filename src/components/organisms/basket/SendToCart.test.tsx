@@ -129,6 +129,7 @@ describe('SendToCart', () => {
     renderSendToCart([line('eggs', 12)])
 
     expect(screen.getByLabelText('Your zip code')).toBeInTheDocument()
+
     screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked())
   })
 
