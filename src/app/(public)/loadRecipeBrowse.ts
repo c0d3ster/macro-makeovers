@@ -9,6 +9,7 @@ import type {
 
 import { logger } from '@/libs/Logger'
 import {
+  cardKey,
   cardsForCourses,
   DISH_COURSES,
   evaluateFit,
@@ -30,7 +31,8 @@ type RecipeBrowse = {
   // The recipes left after applying the filters
   visible: RecipeCard[]
   tagGroups: TagGroups
-  // How each visible recipe fits the goal or macro targets, by slug. Missing with no target.
+  // How each visible card and the builds it fades through fit the goal or macro targets, by
+  // cardKey. Missing with no target.
   fits?: Record<string, Fit>
   // Filter options that would return nothing on top of the current filters
   unavailable: UnavailableOptions
@@ -66,7 +68,9 @@ export const loadRecipeBrowse = async (
       tagGroups,
       fits: target
         ? Object.fromEntries(
-            visible.map((recipe) => [recipe.slug, evaluateFit(recipe, target)])
+            visible
+              .flatMap((recipe) => [recipe, ...(recipe.alternates ?? [])])
+              .map((card) => [cardKey(card), evaluateFit(card, target)])
           )
         : undefined,
       unavailable: findUnavailableOptions(
