@@ -964,16 +964,6 @@ export class RecipeRepository {
     return row?.status
   }
 
-  // Whether the recipe has basket lines, so it can be added to the basket and sent to a cart
-  hasBasketLines = async (id: string): Promise<boolean> => {
-    const [row] = await this.database
-      .select({ id: recipeBasketLines.recipeId })
-      .from(recipeBasketLines)
-      .where(eq(recipeBasketLines.recipeId, id))
-      .limit(1)
-    return row !== undefined
-  }
-
   // When the recipe was last saved, so a reader can tell whether it changed since
   getRecipeUpdatedAt = async (id: string): Promise<Date | undefined> => {
     const [row] = await this.database

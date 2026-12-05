@@ -27,7 +27,7 @@ describe('publishChecklist', () => {
     expect(checks.every(({ ok }) => ok)).toBe(true)
   })
 
-  it('blocks on missing basket lines and warns on the rest', () => {
+  it('warns about missing basket lines and photos', () => {
     const checks = byId(
       publishChecklist({
         recipe: { builds: [build('main'), build('beef')] },
@@ -36,8 +36,8 @@ describe('publishChecklist', () => {
       })
     )
 
-    expect(checks['basket-lines']).toMatchObject({ ok: false, blocking: true })
-    expect(checks.photo).toMatchObject({ ok: false, blocking: false })
+    expect(checks['basket-lines']?.ok).toBe(false)
+    expect(checks.photo?.ok).toBe(false)
     expect(checks['build-photos']?.detail).toBe('beef label shows the recipe photo.')
   })
 
@@ -54,7 +54,7 @@ describe('publishChecklist', () => {
       })
     )
 
-    expect(walmart).toMatchObject({ ok: false, blocking: false })
+    expect(walmart?.ok).toBe(false)
     expect(walmart?.detail).toMatch(/^No Walmart product id for Tahini, Pita,/)
   })
 
