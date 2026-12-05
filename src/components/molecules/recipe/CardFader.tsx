@@ -19,8 +19,10 @@ type CardFaderProps = {
   label: string
 }
 
+// Some environments, like jsdom in tests, have no matchMedia, and get the motion
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Stacks a recipe's build cards in one grid cell and fades from one to the next. It pauses while
