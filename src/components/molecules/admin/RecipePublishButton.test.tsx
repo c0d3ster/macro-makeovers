@@ -67,6 +67,7 @@ describe('RecipePublishButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish anyway' }))
 
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled())
+
     expect(mocks.setRecipeStatus).toHaveBeenCalledWith('recipe-1', 'published')
   })
 
