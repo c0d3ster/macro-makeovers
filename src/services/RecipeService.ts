@@ -64,6 +64,11 @@ type EditableRecipe = {
   recipe: unknown
 }
 
+// A draft link's target: a draft to render, or a recipe that went live
+type DraftRecipe =
+  | { status: 'draft'; recipe: RecipeDetail }
+  | { status: 'published'; slug: string }
+
 // Public pages and the admin list cache recipes, so a write refreshes them, along with the pages
 // of dishes that show this recipe inline as a side or sauce. A failure here must not turn a saved
 // recipe into an error.
@@ -333,5 +338,18 @@ export class RecipeService {
     }
 
     return { id, status, imageUrl, buildImages, recipe: parsed.data }
+  }
+
+  // What a draft link (/recipes/drafts/<slug>) shows: the draft as its page would render, minus
+  // Add to basket (the public basket only knows published recipes). A published recipe comes back
+  // as published, so the link can go to its public page. Undefined for an unknown slug.
+  async getDraftRecipe(slug: string): Promise<DraftRecipe | undefined> {
+    const repository = this.reader()
+    const found = await repository.findBySlug(slug)
+    if (!found) return undefined
+    if (found.status === 'published') return { status: 'published', slug }
+
+    const recipe = await repository.getDetailById(found.id)
+    return recipe && { status: 'draft', recipe: { ...recipe, hasBasketLines: false } }
   }
 }

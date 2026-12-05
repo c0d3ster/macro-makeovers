@@ -7,7 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: '/profile/',
+      // Draft links are for the people they're sent to
+      disallow: ['/profile/', '/recipes/drafts/'],
     },
     sitemap: `${getBaseUrl()}/sitemap.xml`,
   }

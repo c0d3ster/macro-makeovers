@@ -13,6 +13,11 @@ Drizzle transaction (`RecipeRepository`). Either every table is written or none 
   recipe does not take it offline.
 - Before publishing, the owner can test a draft on `/basket` and in Send to cart, where it shows
   as "(draft)".
+- A draft can be sent out for testing with "Copy draft link" in the editor. The link
+  (`/recipes/drafts/<slug>`) shows the saved draft to anyone who has it, without signing in.
+  Nothing on the site lists or links to it, and search engines are told to skip it. Once the
+  recipe is published, the link goes to its public page. Drafts opened this way have no Add to
+  basket.
 - Every import writes a row to `recipe_revisions` in the same shape as the
   import JSON, so any revision can be re-imported.
 - Unknown tags are created as `attribute` tags.

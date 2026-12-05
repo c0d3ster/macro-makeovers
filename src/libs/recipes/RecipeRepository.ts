@@ -964,6 +964,18 @@ export class RecipeRepository {
     return row?.status
   }
 
+  // A recipe's id and status by slug, drafts included, for draft links
+  findBySlug = async (
+    slug: string
+  ): Promise<{ id: string; status: RecipeStatus } | undefined> => {
+    const [row] = await this.database
+      .select({ id: recipes.id, status: recipes.status })
+      .from(recipes)
+      .where(eq(recipes.slug, slug))
+      .limit(1)
+    return row
+  }
+
   // When the recipe was last saved, so a reader can tell whether it changed since
   getRecipeUpdatedAt = async (id: string): Promise<Date | undefined> => {
     const [row] = await this.database
