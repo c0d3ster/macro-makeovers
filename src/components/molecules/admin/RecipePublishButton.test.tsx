@@ -47,12 +47,11 @@ describe('RecipePublishButton', () => {
         id='recipe-1'
         status='draft'
         checks={[
-          { id: 'basket-lines', label: 'Basket lines', ok: true, blocking: true },
+          { id: 'basket-lines', label: 'Basket lines', ok: true },
           {
             id: 'photo',
             label: 'Recipe photo',
             ok: false,
-            blocking: false,
             detail: 'The recipe page and its card have no photo.',
           },
         ]}
@@ -71,19 +70,19 @@ describe('RecipePublishButton', () => {
     expect(mocks.setRecipeStatus).toHaveBeenCalledWith('recipe-1', 'published')
   })
 
-  it('offers no way past a blocking check', () => {
+  it('lets the owner publish past missing basket lines', async () => {
     render(
       <RecipePublishButton
         id='recipe-1'
         status='draft'
-        checks={[{ id: 'basket-lines', label: 'Basket lines', ok: false, blocking: true }]}
+        checks={[{ id: 'basket-lines', label: 'Basket lines', ok: false }]}
       />
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publish anyway' }))
 
-    expect(screen.getByText('Not ready to publish')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Publish anyway' })).not.toBeInTheDocument()
+    await waitFor(() => expect(mocks.setRecipeStatus).toHaveBeenCalledWith('recipe-1', 'published'))
   })
 
   it('shows the server message and does not refresh when the change fails', async () => {

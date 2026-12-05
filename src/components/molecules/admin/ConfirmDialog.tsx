@@ -15,8 +15,6 @@ type ConfirmDialogProps = {
   error?: string
   onConfirm: () => void
   onCancel: () => void
-  // False when something has to be fixed first: only the cancel button shows
-  canConfirm?: boolean
 }
 
 // Red fill, so the risky action reads as risky
@@ -34,7 +32,6 @@ export const ConfirmDialog = ({
   error,
   onConfirm,
   onCancel,
-  canConfirm = true,
 }: ConfirmDialogProps): ReactElement => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -69,18 +66,16 @@ export const ConfirmDialog = ({
       )}
       <div className='mt-6 flex flex-wrap justify-end gap-2'>
         <Button size='sm' variant='outline' disabled={isPending} onClick={onCancel}>
-          {canConfirm ? 'Cancel' : 'Close'}
+          Cancel
         </Button>
-        {canConfirm && (
-          <Button
-            size='sm'
-            disabled={isPending}
-            onClick={onConfirm}
-            className={DANGER}
-          >
-            {isPending ? pendingLabel : confirmLabel}
-          </Button>
-        )}
+        <Button
+          size='sm'
+          disabled={isPending}
+          onClick={onConfirm}
+          className={DANGER}
+        >
+          {isPending ? pendingLabel : confirmLabel}
+        </Button>
       </div>
     </dialog>
   )

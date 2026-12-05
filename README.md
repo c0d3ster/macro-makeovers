@@ -21,7 +21,8 @@ PDF book, rebuilt automatically when a published recipe changes.
 - **Guides**: the nutrition, shopping, and recipe reading guides (`/guides`) and the About page
   (`/about`).
 - **Admin**: the site owner can import, edit, publish, and unpublish recipes at `/admin`. A
-  recipe needs basket lines to publish, and the owner can try a draft in the basket first.
+  checklist flags what a recipe is missing before it goes live, and the owner can try a draft in
+  the basket first.
 - **Claude connector**: `/api/mcp` is a remote MCP server, so recipes can be read, validated,
   and imported straight from a Claude chat.
 - **Photos**: uploaded or generated (OpenAI image API) in the recipe editor, stored in Cloudflare

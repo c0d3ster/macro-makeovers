@@ -1,14 +1,13 @@
 import type { RecipeImportInput } from '@/validations'
 
-// What a recipe needs before it goes live, checked against what is saved (publishing uses the
-// saved recipe). Blocking checks stop the publish: the server refuses a recipe with no basket
-// lines. The rest are warnings the owner can publish past.
+// What a recipe should have before it goes live, checked against what is saved (publishing uses
+// the saved recipe). Every check is a warning: the owner can publish past any of them. A recipe
+// without basket lines goes live with no Add to basket, so it never reaches Send to cart.
 
 export type PublishCheck = {
   id: 'basket-lines' | 'photo' | 'build-photos' | 'walmart'
   label: string
   ok: boolean
-  blocking: boolean
   // What is missing, named so it can be fixed
   detail?: string
 }
@@ -67,21 +66,20 @@ export const publishChecklist = ({
       id: 'basket-lines',
       label: 'Basket lines',
       ok: hasLines,
-      blocking: true,
-      ...(hasLines ? {} : { detail: 'Add what the recipe buys, so it can go in the basket.' }),
+      ...(hasLines
+        ? {}
+        : { detail: 'Without them, the recipe has no Add to basket and stays out of Send to cart.' }),
     },
     {
       id: 'photo',
       label: 'Recipe photo',
       ok: Boolean(imageUrl),
-      blocking: false,
       ...(imageUrl ? {} : { detail: 'The recipe page and its card have no photo.' }),
     },
     {
       id: 'build-photos',
       label: 'Build photos',
       ok: buildsWithoutPhoto.length === 0,
-      blocking: false,
       ...(buildsWithoutPhoto.length > 0
         ? {
             detail: `${buildsWithoutPhoto.map(({ label }) => label).join(', ')} ${
@@ -94,7 +92,6 @@ export const publishChecklist = ({
       id: 'walmart',
       label: 'Walmart items',
       ok: hasLines && notAtWalmart.length === 0,
-      blocking: false,
       ...(notAtWalmart.length > 0
         ? {
             detail: `No Walmart product id for ${notAtWalmart

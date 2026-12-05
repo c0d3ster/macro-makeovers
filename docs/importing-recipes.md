@@ -11,8 +11,8 @@ Drizzle transaction (`RecipeRepository`). Either every table is written or none 
   button (admin page).
 - An overwrite keeps the recipe's current status, so re-importing a published
   recipe does not take it offline.
-- Publishing needs basket lines, so the recipe can go in the basket. Before then the owner can
-  test the draft on `/basket` and in Send to cart, where it shows as "(draft)".
+- Before publishing, the owner can test a draft on `/basket` and in Send to cart, where it shows
+  as "(draft)".
 - Every import writes a row to `recipe_revisions` in the same shape as the
   import JSON, so any revision can be re-imported.
 - Unknown tags are created as `attribute` tags.
@@ -250,9 +250,9 @@ amount, a new item, or `0` to drop a line. A build without them shops like the r
   - `searchTerm`: what to search that grocer for, over the item's own `searchTerm`.
 
   Saving an item without `grocers` keeps its grocer entries.
-- Publishing needs basket lines. The editor's Publish button also flags a missing recipe photo,
-  builds without their own photo, and items with no Walmart id, and asks before publishing past
-  them.
+- The editor's Publish button flags missing basket lines, a missing recipe photo, builds without
+  their own photo, and items with no Walmart id, and asks before publishing past them. A recipe
+  published without basket lines has no Add to basket.
 - The admin editor has a Basket section for the lines, each build's changes, and live cost per
   serving.
 
