@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/**'
       - 'content/**'
   workflow_dispatch:
   # Fired by the app when a published recipe changes (see src/libs/bookRebuild)
