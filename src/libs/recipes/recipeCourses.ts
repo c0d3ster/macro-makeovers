@@ -40,7 +40,8 @@ const canLead = ({ listed, isDefault }: CardBuild): boolean =>
 
 // Each card kept to its builds in these courses, led by the default when it is one of them, else
 // the first that can lead. A recipe with none is left out. So a recipe shows at most once per
-// section, and can show in two: Greek salad as a side, and with chicken as a main.
+// section, and can show in two: Greek salad as a side, and with chicken as a main. Its variants
+// are kept to the same courses.
 export const cardsForCourses = (
   cards: RecipeCard[],
   courses: readonly RecipeCourse[]
@@ -50,5 +51,6 @@ export const cardsForCourses = (
       (build) => courses.includes(build.course) && canLead(build)
     )
     const lead = builds.find(({ isDefault }) => isDefault) ?? builds[0]
-    return lead ? [cardForBuild({ ...card, builds }, lead)] : []
+    const variants = card.variants && cardsForCourses(card.variants, courses)
+    return lead ? [cardForBuild({ ...card, builds, variants }, lead)] : []
   })

@@ -341,6 +341,50 @@ const resolveCardBuild = (
   return ranked[0]?.card
 }
 
+// A base recipe and its published variants share one spot in the grid. The spot leads with the
+// one that suits the filters best, ranked the way builds are, with the base winning ties. Then
+// the card fades through the others that suit the filters as well: the same search relevance
+// and, with a goal or macro targets, a good fit too. With a target and no fit, or only one fit,
+// the card holds still on the lead.
+const resolveVariantCard = (
+  recipe: RecipeCard,
+  filters: RecipeFilters,
+  ingredientMatches: IngredientMatches
+): RecipeCard | undefined => {
+  const target = resolveTarget(filters)
+  const isFit = (card: RecipeCard): boolean =>
+    !target || evaluateFit(card, target).isFit
+  const [lead, ...rest] = [recipe, ...(recipe.variants ?? [])]
+    .flatMap((member) => {
+      const card = resolveCardBuild(member, filters, ingredientMatches)
+      return card ? [{ ...card, variants: undefined }] : []
+    })
+    .map((card, order) => ({ card, order }))
+    .sort((a, b) => {
+      const text = textTier(b.card, filters.q) - textTier(a.card, filters.q)
+      if (text) return text
+      if (target) {
+        const fit = Number(isFit(b.card)) - Number(isFit(a.card))
+        if (fit) return fit
+        const distance =
+          distanceToTarget(a.card, target) - distanceToTarget(b.card, target)
+        if (distance) return distance
+      }
+      return a.order - b.order
+    })
+    .map(({ card }) => card)
+  if (!lead) return undefined
+
+  const leadTier = textTier(lead, filters.q)
+  const alternates = isFit(lead)
+    ? rest.filter(
+        (card) => textTier(card, filters.q) === leadTier && isFit(card)
+      )
+    : []
+
+  return { ...lead, alternates }
+}
+
 // ingredientMatches holds the lines that matched the search text, so "salmon" finds a recipe
 // that only mentions it in the ingredient list, led by a build that has that line
 export const filterRecipes = (
@@ -350,17 +394,17 @@ export const filterRecipes = (
 ): RecipeCard[] =>
   recipes
     .flatMap((recipe) => {
-      const card = resolveCardBuild(recipe, filters, ingredientMatches)
+      const card = resolveVariantCard(recipe, filters, ingredientMatches)
       return card ? [card] : []
     })
     .sort(comparatorFor(filters))
 
-// Every tag in use by a build that can lead a card, A to Z
+// Every tag in use by a build that can lead a card, variants included, A to Z
 export const collectTags = (recipes: RecipeCard[]): string[] =>
   [
     ...new Set(
-      recipes.flatMap((recipe) =>
-        listedBuilds(recipe).flatMap(({ tags }) => tags)
-      )
+      recipes
+        .flatMap((recipe) => [recipe, ...(recipe.variants ?? [])])
+        .flatMap((recipe) => listedBuilds(recipe).flatMap(({ tags }) => tags))
     ),
   ].sort()

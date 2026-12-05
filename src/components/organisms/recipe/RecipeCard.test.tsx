@@ -108,6 +108,22 @@ describe('RecipeGrid', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
+  it('stacks the base and its variant when the card fades between them', () => {
+    const variant = withSingleBuild({
+      ...recipe,
+      slug: 'test-chili-mac',
+      title: 'Test Chili Mac',
+    })
+    render(<RecipeGrid recipes={[{ ...recipe, alternates: [variant] }]} />)
+
+    expect(
+      screen.getByRole('group', { name: 'Test Chili, 2 versions' })
+    ).toBeInTheDocument()
+    // Only the showing card's link can be reached
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/recipes/test-chili')
+  })
+
   it('says so when there are no recipes', () => {
     render(<RecipeGrid recipes={[]} />)
 
@@ -163,11 +179,12 @@ describe('RecipeGrid dividers', () => {
     slug,
     title: slug.toUpperCase(),
   }))
+  // Fits are keyed by cardKey, the slug and the build key
   const fits = {
-    a: { isFit: true, reasons: [] },
-    b: { isFit: true, reasons: [] },
-    c: { isFit: false, reasons: ['Over 550 cal'] },
-    d: { isFit: false, reasons: ['Over 550 cal'] },
+    'a:makeover': { isFit: true, reasons: [] },
+    'b:makeover': { isFit: true, reasons: [] },
+    'c:makeover': { isFit: false, reasons: ['Over 550 cal'] },
+    'd:makeover': { isFit: false, reasons: ['Over 550 cal'] },
   }
 
   it('labels the close matches and the rest', () => {
@@ -185,7 +202,7 @@ describe('RecipeGrid dividers', () => {
     render(
       <RecipeGrid
         recipes={recipes}
-        fits={{ ...fits, b: { isFit: false, reasons: [] } }}
+        fits={{ ...fits, 'b:makeover': { isFit: false, reasons: [] } }}
         showDividers
       />
     )
@@ -196,8 +213,12 @@ describe('RecipeGrid dividers', () => {
   })
 
   it('leaves the dividers out when every recipe or none fits', () => {
-    const all = Object.fromEntries(recipes.map(({ slug }) => [slug, { isFit: true, reasons: [] }]))
-    const none = Object.fromEntries(recipes.map(({ slug }) => [slug, { isFit: false, reasons: [] }]))
+    const all = Object.fromEntries(
+      recipes.map(({ slug }) => [`${slug}:makeover`, { isFit: true, reasons: [] }])
+    )
+    const none = Object.fromEntries(
+      recipes.map(({ slug }) => [`${slug}:makeover`, { isFit: false, reasons: [] }])
+    )
 
     const { rerender } = render(
       <RecipeGrid recipes={recipes} fits={all} showDividers />
