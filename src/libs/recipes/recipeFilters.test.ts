@@ -566,3 +566,57 @@ describe('build resolution', () => {
     expect(collectTags([tacos])).toEqual(['beef', 'turkey'])
   })
 })
+
+describe('variants', () => {
+  const bake = card({
+    slug: 'bacon-bake',
+    title: 'Cheesy Bacon Bake',
+    tags: ['bake', 'pork'],
+    calories: 600,
+    ...shares(45, 27, 28),
+  })
+  const southwest = card({
+    slug: 'southwest-bake',
+    title: 'Southwest Sausage Bake',
+    tags: ['bake', 'sausage'],
+    calories: 650,
+    ...shares(38, 30, 32),
+  })
+  const family = { ...bake, variants: [southwest] }
+
+  const shown = (params: Record<string, string>): string[] =>
+    filterRecipes([family], parseRecipeFilters(params)).flatMap(
+      ({ slug, alternates = [] }) => [slug, ...alternates.map((alt) => `+${alt.slug}`)]
+    )
+
+  it('shares one card that leads with the base and fades to the variant', () => {
+    expect(shown({})).toEqual(['bacon-bake', '+southwest-bake'])
+  })
+
+  it('leads with the variant when only it passes a hiding filter', () => {
+    expect(shown({ meat: 'sausage' })).toEqual(['southwest-bake'])
+    expect(shown({ maxCalories: '400' })).toEqual([])
+  })
+
+  it('holds still on the one that fits the goal', () => {
+    expect(shown({ goal: 'balanced' })).toEqual(['southwest-bake'])
+    expect(shown({ goal: 'carb-cycling-high' })).toEqual(['bacon-bake'])
+  })
+
+  it('fades only when both fit the goal', () => {
+    expect(shown({ goal: 'full-bulk' })).toEqual(['bacon-bake', '+southwest-bake'])
+  })
+
+  it('holds still when neither fits the goal', () => {
+    expect(shown({ goal: 'carb-cycling-low' })).toEqual(['southwest-bake'])
+  })
+
+  it('leads with the one whose title matches the search', () => {
+    expect(shown({ q: 'southwest' })).toEqual(['southwest-bake'])
+    expect(shown({ q: 'bake' })).toEqual(['bacon-bake', '+southwest-bake'])
+  })
+
+  it('counts tags from variants', () => {
+    expect(collectTags([family])).toEqual(['bake', 'pork', 'sausage'])
+  })
+})

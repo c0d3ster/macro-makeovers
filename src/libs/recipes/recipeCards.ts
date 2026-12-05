@@ -38,6 +38,12 @@ export type RecipeCard = CardFace & {
   usedInCount: number
   // Has basket lines, so the card can be added to the basket
   hasBasketLines?: boolean
+  // The base recipe's published variants, each with its own builds. Variants have no card of
+  // their own: they share their base recipe's spot in the grid.
+  variants?: RecipeCard[]
+  // The base or variants that suit the filters as well as this card, which the grid card fades
+  // through. Set by filterRecipes, and empty when only one of them suits.
+  alternates?: RecipeCard[]
 }
 
 type NutritionRow = MacroValues & {
@@ -92,6 +98,10 @@ export const cardForBuild = (card: RecipeCard, build: CardBuild): RecipeCard => 
 
 export const cardHref = ({ slug, build }: RecipeCard): string =>
   buildHref(slug, build)
+
+// Tells one card from another: a recipe's builds share its slug
+export const cardKey = ({ slug, build }: RecipeCard): string =>
+  `${slug}:${build.key}`
 
 // A recipe with no build has no card
 export const toRecipeCard = (row: RecipeCardRow): RecipeCard | undefined => {
