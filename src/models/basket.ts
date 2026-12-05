@@ -35,6 +35,19 @@ export const basketItems = pgTable('basket_items', {
   priceSource: text('price_source'),
   isEstimate: boolean('is_estimate').notNull().default(false),
   pricedOn: date('priced_on', { mode: 'string' }).notNull(),
+  // What to search a grocer's catalog for. Null: the name works as the term.
+  searchTerm: text('search_term'),
+  // Walmart's item id for the base pack. Null: Walmart can't take the item.
+  walmartItemId: text('walmart_item_id'),
+  // How much of the item's unit one Walmart unit holds, when it differs from the price book's
+  // pack. Null: the Walmart product matches the pack.
+  walmartPackQuantity: numeric('walmart_pack_quantity', {
+    precision: 10,
+    scale: 4,
+    mode: 'number',
+  }),
+  // The Walmart product's name when it isn't the product the price book priced
+  walmartSubstitute: text('walmart_substitute'),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
     .defaultNow()
     .notNull(),
@@ -54,6 +67,8 @@ export const basketItemSizes = pgTable(
       mode: 'number',
     }).notNull(),
     price: numeric('price', { precision: 8, scale: 2, mode: 'number' }).notNull(),
+    // Walmart's item id for this size, when it has its own
+    walmartItemId: text('walmart_item_id'),
   },
   (table) => [primaryKey({ columns: [table.itemKey, table.packQuantity] })]
 )

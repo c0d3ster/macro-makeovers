@@ -34,6 +34,18 @@ export type BasketItemRecord = BasketItemInput
 type ItemRow = typeof basketItems.$inferSelect
 type SizeRow = typeof basketItemSizes.$inferSelect
 
+const grocerFields = (
+  row: ItemRow
+): Pick<
+  BasketItem,
+  'searchTerm' | 'walmartItemId' | 'walmartPackQuantity' | 'walmartSubstitute'
+> => ({
+  ...(row.searchTerm ? { searchTerm: row.searchTerm } : {}),
+  ...(row.walmartItemId ? { walmartItemId: row.walmartItemId } : {}),
+  ...(row.walmartPackQuantity ? { walmartPackQuantity: row.walmartPackQuantity } : {}),
+  ...(row.walmartSubstitute ? { walmartSubstitute: row.walmartSubstitute } : {}),
+})
+
 const toBasketItem = (row: ItemRow, sizes: SizeRow[]): BasketItem => ({
   name: row.name,
   pack: row.pack,
@@ -45,16 +57,18 @@ const toBasketItem = (row: ItemRow, sizes: SizeRow[]): BasketItem => ({
   perishable: row.perishable,
   ...(sizes.length > 0
     ? {
-        sizes: sizes.map(({ pack, packQuantity, price }) => ({
+        sizes: sizes.map(({ pack, packQuantity, price, walmartItemId }) => ({
           pack,
           packQuantity,
           price,
+          ...(walmartItemId ? { walmartItemId } : {}),
         })),
       }
     : {}),
   ...(row.isEstimate ? { isEstimate: true } : {}),
   ...(row.priceSource ? { priceSource: row.priceSource } : {}),
   pricedOn: row.pricedOn,
+  ...grocerFields(row),
 })
 
 const toRecord = (row: ItemRow, sizes: SizeRow[]): BasketItemRecord => ({
@@ -70,12 +84,14 @@ const toRecord = (row: ItemRow, sizes: SizeRow[]): BasketItemRecord => ({
   ...(row.priceSource ? { priceSource: row.priceSource } : {}),
   isEstimate: row.isEstimate,
   pricedOn: row.pricedOn,
+  ...grocerFields(row),
   ...(sizes.length > 0
     ? {
-        sizes: sizes.map(({ pack, packQuantity, price }) => ({
+        sizes: sizes.map(({ pack, packQuantity, price, walmartItemId }) => ({
           pack,
           packQuantity,
           price,
+          ...(walmartItemId ? { walmartItemId } : {}),
         })),
       }
     : {}),
@@ -231,6 +247,10 @@ export class BasketRepository {
           priceSource: item.priceSource ?? null,
           isEstimate: item.isEstimate,
           pricedOn: item.pricedOn,
+          searchTerm: item.searchTerm ?? null,
+          walmartItemId: item.walmartItemId ?? null,
+          walmartPackQuantity: item.walmartPackQuantity ?? null,
+          walmartSubstitute: item.walmartSubstitute ?? null,
         }
         await tx
           .insert(basketItems)
@@ -240,7 +260,13 @@ export class BasketRepository {
         if (item.sizes?.length) {
           await tx
             .insert(basketItemSizes)
-            .values(item.sizes.map((size) => ({ itemKey: item.key, ...size })))
+            .values(
+              item.sizes.map((size) => ({
+                itemKey: item.key,
+                ...size,
+                walmartItemId: size.walmartItemId ?? null,
+              }))
+            )
         }
       }
       return items.map(({ key }) => key)

@@ -7,6 +7,8 @@ export type PackSize = {
   pack: string
   packQuantity: number
   price: number
+  // Walmart's item id for this size, when it has its own
+  walmartItemId?: string
 }
 
 // One product as it is sold
@@ -33,6 +35,14 @@ export type BasketItem = {
   priceSource?: string
   // When the price was found, as YYYY-MM-DD
   pricedOn?: string
+  // What to search a grocer's catalog for, when the name doesn't make a good term
+  searchTerm?: string
+  // Walmart's item id for the base pack. Without one, Walmart can't take the item.
+  walmartItemId?: string
+  // How much of `unit` one Walmart unit holds, when it differs from the pack above
+  walmartPackQuantity?: number
+  // The Walmart product's name when it isn't the product priced here
+  walmartSubstitute?: string
 }
 
 // A build that shops differently from its recipe, like beef in place of turkey

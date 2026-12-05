@@ -211,6 +211,11 @@ export class GroceryService {
         url: result.url,
         matchedCount: result.matched.length,
         unmatched: result.unmatched.map(({ key, name, display }) => ({ key, name, display })),
+        substitutes: (result.substitutes ?? []).map(({ line, product }) => ({
+          key: line.key,
+          name: line.name,
+          product,
+        })),
         storeTotal: result.storePrices?.total ?? null,
         unpricedCount: result.storePrices?.unpricedCount ?? 0,
       }
@@ -222,7 +227,12 @@ export class GroceryService {
         outcome: 'failed',
         errorCode: code,
         itemCount: lines.length,
-        unmatchedCount: code === 'GROCER_NO_MATCHES' ? lines.length : 0,
+        unmatchedCount:
+          code === 'GROCER_NO_MATCHES'
+            ? lines.length
+            : code === 'GROCER_MISSING_ITEMS'
+              ? lines.filter(({ walmart }) => !walmart).length
+              : 0,
       })
       if (error instanceof HandoffError) throw new GroceryError(error.code, error.message)
       logger.error('Cart handoff failed', { grocer, error: String(error) })

@@ -20,12 +20,11 @@ import { track } from '@/libs/analytics'
 import { formatMoney } from '@/libs/basket'
 import {
   ESTIMATE_NOTE,
-  estimateCartSubtotal,
   GROCER_IDS,
+  grocerCart,
   GROCERS,
   isZip,
   smallOrderShortfall,
-  WALMART_ITEMS,
 } from '@/libs/grocery'
 import { useBasket } from '@/providers'
 
@@ -38,6 +37,7 @@ type Handoff = {
   url: string
   matchedCount: number
   unmatched: readonly { key: string; name: string; display: string }[]
+  substitutes: readonly { key: string; name: string; product: string }[]
   storeTotal?: number | null
   unpricedCount: number
 }
@@ -104,9 +104,9 @@ const Placeholder = (): ReactElement => {
 const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   <div className='mt-3 flex flex-col gap-2 text-sm text-text-muted'>
     <p>
-      Send to cart is part of the paid plan: pick Kroger, Walmart, or Instacart
-      and your basket lands in that store&apos;s cart, whole packs and all. The
-      basket, the shopping list, and copying it stay free.
+      Send to cart is part of the paid plan: pick your grocer and your basket
+      lands in that store&apos;s cart, whole packs and all. The basket, the
+      shopping list, and copying it stay free.
     </p>
     {!signedIn && (
       <Link href='/login?next=/basket' className='font-medium text-primary hover:underline'>
@@ -116,34 +116,44 @@ const UpgradePrompt = ({ signedIn }: { signedIn: boolean }): ReactElement => (
   </div>
 )
 
-// Walmart only takes the items we've mapped. Kroger searches the store for every line.
-const takesFor = (grocer: GrocerId): ((key: string) => boolean) | undefined =>
-  grocer === 'walmart' ? (key) => Boolean(WALMART_ITEMS[key]) : undefined
-
-// Under the grocer's minimum, the cart estimate and how much more skips its small-order fee.
-// At or over it, or for a grocer without one, nothing shows.
+// Under the grocer's minimum, how much more skips its small-order fee. At or over it, or for a
+// grocer without one, nothing shows.
 const SmallOrderNote = ({
   grocer,
-  lines,
-  checked,
+  subtotal,
 }: {
   grocer: GrocerId
-  lines: readonly BasketLine[]
-  checked: ReadonlySet<string>
+  subtotal: number
 }): ReactElement | null => {
-  const subtotal = estimateCartSubtotal(lines, checked, takesFor(grocer))
   const shortfall = smallOrderShortfall(grocer, subtotal)
   if (!shortfall || subtotal === 0) return null
   const { name } = GROCERS[grocer]
   return (
     <p className='text-sm text-text-muted'>
-      Estimated {name} cart:{' '}
-      <span className='font-semibold text-text'>{formatMoney(subtotal)}</span>. {name} adds a{' '}
-      {formatMoney(shortfall.fee)} fee to orders under {formatMoney(shortfall.minimum)}. Add about{' '}
-      {formatMoney(shortfall.shortBy)} more, like another recipe, to skip it.
+      {name} adds a {formatMoney(shortfall.fee)} fee to orders under{' '}
+      {formatMoney(shortfall.minimum)}. Add about {formatMoney(shortfall.shortBy)} more, like
+      another recipe, to skip it.
     </p>
   )
 }
+
+// What a store search found, so the button always answers
+const StoreSearchResult = ({
+  zip,
+  storeCount,
+  suggestedName,
+}: {
+  zip: string
+  storeCount: number
+  suggestedName?: string
+}): ReactElement => (
+  <p role='status' className='text-sm text-text-muted'>
+    {storeCount > 0
+      ? `${storeCount === 1 ? '1 Kroger-family store' : `${storeCount} Kroger-family stores`} near ${zip}.`
+      : `No Kroger-family store near ${zip}.`}
+    {suggestedName && ` We picked ${suggestedName}, and you can switch below.`}
+  </p>
+)
 
 type PickerProps = {
   options: Options
@@ -161,7 +171,12 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const rememberedId = remembered ? TO_ID[remembered.grocer] : undefined
   const suggestion = storesQuery.data?.groceryStores
   const suggestedId = suggestion?.defaultGrocer ? TO_ID[suggestion.defaultGrocer] : undefined
-  const fallbackId = options.defaultGrocer ? TO_ID[options.defaultGrocer] : undefined
+  // With Kroger offered, the zip decides between grocers, so nothing is preselected before it:
+  // a guessed Walmart made the search look like it did nothing. Without Kroger, the default stands.
+  const fallbackId =
+    options.defaultGrocer && !available.includes('kroger')
+      ? TO_ID[options.defaultGrocer]
+      : undefined
 
   const [chosen, setChosen] = useState<GrocerId | undefined>(undefined)
   const [zip, setZip] = useState(remembered?.zip ?? '')
@@ -184,8 +199,17 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const krogerConnected = options.grocers.some(
     ({ grocer: id, connected }) => TO_ID[id] === 'kroger' && connected
   )
-  // First visit, or Kroger without a store yet: ask for a zip
-  const needsZip = !remembered || (grocer === 'kroger' && !selectedStore)
+  // The zip finds Kroger stores and picks a grocer, so it's asked only when Kroger is offered:
+  // on a first visit, or for Kroger without a store yet
+  const needsZip =
+    ordered.includes('kroger') && (!remembered || (grocer === 'kroger' && !selectedStore))
+  const searchedZip = storesQuery.variables?.zip
+
+  const carts = Object.fromEntries(
+    ordered.map((id) => [id, grocerCart(id, lines, checked)])
+  ) as Partial<Record<GrocerId, ReturnType<typeof grocerCart>>>
+  const cart = grocer ? carts[grocer] : undefined
+  const missing = cart?.missing ?? []
 
   const lookUp = (): void => {
     if (!isZip(zip)) return
@@ -223,7 +247,10 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   }
 
   const sendLabel = sendState.loading ? 'Sending…' : info?.sendLabel
-  const canSend = Boolean(grocer) && (grocer !== 'kroger' || Boolean(selectedStore))
+  // A grocer that can't add every item is never sent a short cart: the member checks those items
+  // off (bought elsewhere) or picks another grocer
+  const canSend =
+    Boolean(grocer) && missing.length === 0 && (grocer !== 'kroger' || Boolean(selectedStore))
 
   return (
     <div className='mt-4 flex flex-col gap-4'>
@@ -255,7 +282,19 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
             We suggest a store with pickup near you. Pickup keeps checkout closest to our
             estimate.
           </p>
+          {storesQuery.error && (
+            <p role='alert' className='text-sm text-red-400'>
+              {readError(storesQuery.error).message}
+            </p>
+          )}
         </div>
+      )}
+      {suggestion && searchedZip && (
+        <StoreSearchResult
+          zip={searchedZip}
+          storeCount={suggestion.krogerStores.length}
+          {...(suggestedId ? { suggestedName: GROCERS[suggestedId].name } : {})}
+        />
       )}
 
       <fieldset className='flex flex-col gap-2'>
@@ -266,6 +305,8 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
             info={GROCERS[id]}
             checked={grocer === id}
             onSelect={() => setChosen(id)}
+            estimate={carts[id]?.subtotal ?? 0}
+            missing={(carts[id]?.missing ?? []).map(({ item }) => item.name)}
           />
         ))}
       </fieldset>
@@ -291,11 +332,20 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
       )}
       {grocer === 'kroger' && suggestion && krogerStores.length === 0 && (
         <p className='text-sm text-text-muted'>
-          No Kroger-family store within reach of that zip. Try Walmart or Instacart.
+          No Kroger-family store within reach of that zip. Pick another store above.
         </p>
       )}
 
-      {grocer && <SmallOrderNote grocer={grocer} lines={lines} checked={checked} />}
+      {grocer && missing.length > 0 && (
+        <p role='alert' className='text-sm text-text'>
+          {GROCERS[grocer].name} can&apos;t add{' '}
+          {missing.map(({ item }) => item.name).join(', ')}. Check{' '}
+          {missing.length === 1 ? 'it' : 'them'} off in the list above if you&apos;ll get{' '}
+          {missing.length === 1 ? 'it' : 'them'} elsewhere, or pick another store, so nothing gets
+          left out of your cart.
+        </p>
+      )}
+      {grocer && cart && <SmallOrderNote grocer={grocer} subtotal={cart.subtotal} />}
 
       {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
       <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
@@ -321,6 +371,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
           url={handoff.url}
           matchedCount={handoff.matchedCount}
           unmatched={handoff.unmatched}
+          substitutes={handoff.substitutes}
           storeTotal={handoff.storeTotal}
           unpricedCount={handoff.unpricedCount}
         />

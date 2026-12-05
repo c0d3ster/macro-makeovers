@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 
 import Link from 'next/link'
 
-import type { RecipeStatus } from '@/libs/recipes'
+import type { PublishCheck, RecipeStatus } from '@/libs/recipes'
 
 import { Badge } from '@/components/atoms'
 
@@ -12,6 +12,8 @@ type RecipePublishControlsProps = {
   id: string
   slug: string
   status: RecipeStatus
+  // What the saved recipe still needs before it goes live
+  checks?: PublishCheck[]
   // Extra actions after the publish button, like delete
   children?: ReactNode
 }
@@ -25,6 +27,7 @@ export const RecipePublishControls = ({
   id,
   slug,
   status,
+  checks,
   children,
 }: RecipePublishControlsProps): ReactElement => {
   const isPublished = status === 'published'
@@ -44,7 +47,7 @@ export const RecipePublishControls = ({
           Preview
         </Link>
       )}
-      <RecipePublishButton id={id} status={status} />
+      <RecipePublishButton id={id} status={status} {...(checks ? { checks } : {})} />
       {children}
       <Badge>{isPublished ? 'Published' : 'Draft'}</Badge>
     </div>

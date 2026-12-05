@@ -52,7 +52,7 @@ const formatPriceDates = ({ pricedFrom, pricedThrough }: BasketCatalog): string 
 }
 
 export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement => {
-  const { entries: saved, neededStaples, isLoaded, add, remove, clear } = useBasket()
+  const { entries: saved, neededStaples, checked, isLoaded, add, remove, clear } = useBasket()
   // A recipe that lost its basket data or was unpublished drops out, the same as an old
   // basket did on read. An empty catalog (one that failed to load) drops nothing.
   const canPrune = catalog.recipes.length > 0
@@ -129,6 +129,9 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
         />
         <BasketSummary
           totals={totals}
+          stillToBuy={totals.lines
+            .filter(({ key }) => !checked.has(key))
+            .reduce((total, { cost }) => total + cost, 0)}
           comparison={compareToWritten(catalog, entries, options)}
           perishableNames={perishableNames}
         />

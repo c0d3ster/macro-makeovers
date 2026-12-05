@@ -6,6 +6,8 @@ import { formatMoney } from '@/libs/basket'
 
 type BasketSummaryProps = {
   totals: BasketTotals
+  // The trip less the items checked off the list
+  stillToBuy: number
   // This trip against every recipe as written
   comparison: TripComparison
   // Short-shelf-life items with the most left over, for the waste note
@@ -49,6 +51,7 @@ const ComparisonRow = ({
 // anything, a small table sets the trip and its leftovers against every recipe as written.
 export const BasketSummary = ({
   totals,
+  stillToBuy,
   comparison,
   perishableNames,
 }: BasketSummaryProps): ReactElement => (
@@ -60,6 +63,12 @@ export const BasketSummary = ({
         </span>{' '}
         before tax
       </span>
+      {totals.tripCost - stillToBuy >= 0.01 && (
+        <span>
+          <span className='font-semibold text-text'>{formatMoney(stillToBuy)}</span> still to
+          buy
+        </span>
+      )}
       {comparison.saving >= 0.01 && (
         <span>
           saves{' '}

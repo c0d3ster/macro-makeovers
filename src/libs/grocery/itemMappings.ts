@@ -2,58 +2,9 @@ import type { BasketItem, PackSize } from '@/libs/basket'
 
 import type { HandoffMeasure } from './groceryTypes'
 
-// How each basket item maps to grocers: a search term for grocers that match by search
-// (Instacart, Kroger), and an item id for grocers that need one (Walmart). PRD 02 phase 4 asks for the
-// mapping to live with the basket data, keyed by the same item keys.
-
-// Search terms where the name made into a term reads badly or names one store's brand. Most
-// items need nothing here: their name becomes the term (see searchTermFor).
-const SEARCH_TERMS: Record<string, string> = {
-  pollo_asado: 'precooked pollo asado chicken',
-  ribeye: 'ribeye steak',
-  flank: 'flank steak',
-  eye_of_round: 'beef eye of round roast',
-  chuck: 'boneless beef chuck roast',
-  ham: 'honey ham lunch meat',
-  prosciutto: 'prosciutto',
-  canadian: 'canadian bacon',
-  pouch: 'tuna pouch',
-  albacore: 'chunk white albacore tuna',
-  butter: 'salted butter sticks',
-  milk: 'fairlife fat free milk',
-  eggs: 'large eggs',
-  cheddar: 'extra sharp white cheddar cheese block',
-  parm: 'grated parmesan cheese',
-  provolone: 'sliced provolone cheese',
-  rolls: "king's hawaiian rolls",
-  hoagie: 'hoagie rolls',
-  tortilla: '8 inch flour tortillas',
-  panko: 'panko bread crumbs',
-  pasta: 'penne pasta',
-  hashbrowns: 'diced hash browns frozen',
-  saltines: 'saltine crackers',
-  garlic: 'garlic bulb',
-  jalapeno: 'jalapeno peppers',
-  habanero: 'habanero peppers',
-  avocado: 'hass avocado',
-  herbs: 'fresh dill',
-  pear: 'asian pear',
-  oj: 'orange juice pulp free',
-  adobo: 'chipotle peppers in adobo sauce',
-  shrimp: 'raw peeled deveined shrimp',
-  yogurt: 'nonfat plain greek yogurt cup',
-  yogurt5: 'whole milk plain greek yogurt cup',
-  corn_tortilla: 'white corn tortillas',
-  quesadilla: 'oaxaca cheese',
-  vinegar: 'distilled white vinegar',
-  pepper: 'ground black pepper',
-  cayenne: 'ground cayenne pepper',
-  oregano: 'dried oregano',
-  blackening: 'blackening seasoning',
-  lemon_pepper: 'lemon pepper seasoning',
-  dill_dried: 'dried dill weed',
-  red_pepper: 'crushed red pepper flakes',
-}
+// How each basket item reads to grocers that match by search (Kroger, Instacart): the item's own
+// search term from the price book, or its name made into one. Walmart needs item ids instead,
+// which live on the item too (walmartItemId).
 
 // "Chicken breast, boneless skinless (Kroger)" reads as "boneless skinless chicken breast":
 // the brand or store in brackets goes, and the words after the comma come first
@@ -63,8 +14,8 @@ const termFromName = (name: string): string => {
   return [...rest.reverse(), head].join(' ').toLowerCase()
 }
 
-export const searchTermFor = (key: string, item: BasketItem): string =>
-  SEARCH_TERMS[key] ?? termFromName(item.name)
+export const searchTermFor = (item: BasketItem): string =>
+  item.searchTerm ?? termFromName(item.name)
 
 // Instacart's unit for a size on a shelf label, with the container where it helps matching
 // (Instacart takes "fl oz can" and "fl oz jar" but not a bare "fl oz")

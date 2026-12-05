@@ -11,11 +11,19 @@ type UnmatchedLine = {
   display: string
 }
 
+type Substitute = {
+  key: string
+  name: string
+  product: string
+}
+
 type HandoffSummaryProps = {
   info: GrocerInfo
   url: string
   matchedCount: number
   unmatched: readonly UnmatchedLine[]
+  // Lines filled with a different product than the one priced
+  substitutes?: readonly Substitute[]
   // What the sent items cost at the member's store, from grocers that report prices
   storeTotal?: number | null
   unpricedCount?: number
@@ -55,6 +63,7 @@ export const HandoffSummary = ({
   url,
   matchedCount,
   unmatched,
+  substitutes = [],
   storeTotal,
   unpricedCount = 0,
 }: HandoffSummaryProps): ReactElement => (
@@ -73,6 +82,20 @@ export const HandoffSummary = ({
     >
       {info.openLabel}
     </a>
+    {substitutes.length > 0 && (
+      <div>
+        <p className='text-sm font-medium text-text'>
+          {info.name} doesn&apos;t carry these, so your cart has a close match:
+        </p>
+        <ul className='mt-1 list-disc pl-5 text-sm text-text-muted'>
+          {substitutes.map(({ key, name, product }) => (
+            <li key={key}>
+              {product} for {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
     {unmatched.length > 0 && (
       <div>
         <p className='text-sm font-medium text-text'>

@@ -16,7 +16,7 @@ const item = (key: string) => {
 describe('searchTermFor', () => {
   it('gives every basket item a clean search term', () => {
     Object.entries(BASKET_ITEMS).forEach(([key, basketItem]) => {
-      const term = searchTermFor(key, basketItem)
+      const term = searchTermFor(basketItem)
 
       expect(term, key).toMatch(/^[a-z0-9' %/.-]+$/)
       expect(term, key).not.toMatch(/\s{2}|^\s|\s$/)
@@ -24,17 +24,17 @@ describe('searchTermFor', () => {
   })
 
   it('puts the words after the comma first and drops the brand in brackets', () => {
-    expect(searchTermFor('chicken_breast', item('chicken_breast'))).toBe(
+    expect(searchTermFor(item('chicken_breast'))).toBe(
       'boneless skinless chicken breast'
     )
-    expect(searchTermFor('brown_rice', item('brown_rice'))).toBe('brown rice')
-    expect(searchTermFor('black_beans', item('black_beans'))).toBe(
+    expect(searchTermFor(item('brown_rice'))).toBe('brown rice')
+    expect(searchTermFor(item('black_beans'))).toBe(
       'low sodium black beans'
     )
   })
 
-  it('uses a hand-written term where the name reads badly', () => {
-    expect(searchTermFor('butter', item('butter'))).toBe('salted butter sticks')
+  it("uses the item's own term where the name reads badly", () => {
+    expect(searchTermFor(item('butter'))).toBe('salted butter sticks')
   })
 })
 

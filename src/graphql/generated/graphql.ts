@@ -108,6 +108,7 @@ export type GroceryHandoff = {
   readonly grocer: Grocer;
   readonly matchedCount: Scalars['Int']['output'];
   readonly storeTotal?: Maybe<Scalars['Float']['output']>;
+  readonly substitutes: ReadonlyArray<HandoffSubstitute>;
   readonly unmatched: ReadonlyArray<HandoffLineResult>;
   readonly unpricedCount: Scalars['Int']['output'];
   readonly url: Scalars['String']['output'];
@@ -142,6 +143,16 @@ export type HandoffLineResult = {
   readonly display: Scalars['String']['output'];
   readonly key: Scalars['String']['output'];
   readonly name: Scalars['String']['output'];
+};
+
+/** A line the grocer filled with a different product than the one priced */
+export type HandoffSubstitute = {
+  readonly __typename?: 'HandoffSubstitute';
+  readonly key: Scalars['String']['output'];
+  /** The item as the shopping list names it */
+  readonly name: Scalars['String']['output'];
+  /** The grocer's product that fills it */
+  readonly product: Scalars['String']['output'];
 };
 
 export type ImportRecipeResult = {
@@ -451,7 +462,7 @@ export type SendBasketToGrocerMutationVariables = Exact<{
 }>;
 
 
-export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }>, readonly storeTotal?: number | null, readonly unpricedCount: number } };
+export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }>, readonly substitutes: ReadonlyArray<{ readonly __typename?: 'HandoffSubstitute', readonly key: string, readonly name: string, readonly product: string }>, readonly storeTotal?: number | null, readonly unpricedCount: number } };
 
 export type ImportRecipeMutationVariables = Exact<{
   recipe: Scalars['JSON']['input'];
@@ -842,6 +853,11 @@ export const SendBasketToGrocerDocument = gql`
       key
       name
       display
+    }
+    substitutes {
+      key
+      name
+      product
     }
     storeTotal
     unpricedCount

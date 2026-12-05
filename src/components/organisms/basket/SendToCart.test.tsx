@@ -41,6 +41,14 @@ const options = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
+// A basket line for the picker: what it costs, and whether Walmart has an id for it
+const line = (key: string, cost: number, walmartItemId?: string): BasketLine =>
+  ({
+    key,
+    cost,
+    item: { name: `${key} name`, ...(walmartItemId ? { walmartItemId } : {}) },
+  }) as BasketLine
+
 const renderSendToCart = (lines: BasketLine[] = []): void => {
   render(
     <BasketProvider>
@@ -70,26 +78,24 @@ describe('SendToCart', () => {
     expect(screen.getByText(/coming with the paid plan/)).toBeInTheDocument()
   })
 
-  it('flags the Walmart small-order fee only under the minimum', () => {
+  it('shows each grocer an estimate, and the Walmart fee only under the minimum', () => {
     mocks.options = options({
       grocers: [{ grocer: Grocer.Walmart, connected: true }],
       defaultGrocer: Grocer.Walmart,
     })
-    // Pollo asado isn't sold at Walmart, so it stays out of the estimate
-    renderSendToCart([
-      { key: 'eggs', cost: 20 } as BasketLine,
-      { key: 'pollo_asado', cost: 15 } as BasketLine,
-    ])
+    renderSendToCart([line('eggs', 12, '1'), line('milk', 8, '2')])
 
-    expect(screen.getByText('$20.00')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Walmart/ })).toHaveAccessibleName(/about \$20\.00/)
     expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
   })
 
-  it('flags Kroger\'s small-order fee too', () => {
-    mocks.options = options({ defaultGrocer: Grocer.Kroger })
-    renderSendToCart([{ key: 'eggs', cost: 30 } as BasketLine])
+  it("flags Kroger's small-order fee too", () => {
+    mocks.options = options({
+      remembered: { grocer: Grocer.Kroger, storeId: 's1', storeName: 'Kroger', zip: '45202' },
+    })
+    renderSendToCart([line('eggs', 30)])
 
-    expect(screen.getByText(/Estimated Kroger cart/)).toHaveTextContent(
+    expect(screen.getByText(/Kroger adds a \$4\.95 fee/)).toHaveTextContent(
       'Kroger adds a $4.95 fee to orders under $35.00. Add about $5.00 more'
     )
   })
@@ -99,9 +105,38 @@ describe('SendToCart', () => {
       grocers: [{ grocer: Grocer.Walmart, connected: true }],
       defaultGrocer: Grocer.Walmart,
     })
-    renderSendToCart([{ key: 'eggs', cost: 35 } as BasketLine])
+    renderSendToCart([line('eggs', 35, '1')])
 
-    expect(screen.queryByText(/Estimated Walmart cart/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/adds a \$6\.99 fee/)).not.toBeInTheDocument()
+  })
+
+  it("won't send Walmart a short cart, and names what it can't add", () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    renderSendToCart([line('eggs', 12, '1'), line('tahini', 10)])
+
+    expect(screen.getByRole('radio', { name: /Walmart/ })).toHaveAccessibleName(
+      /Can't add 1 item: tahini name/
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/Check it off in the list above/)
+    expect(screen.getByRole('button', { name: 'Send to my Walmart cart' })).toBeDisabled()
+  })
+
+  it('preselects nothing before the zip search when Kroger is offered', () => {
+    mocks.options = options({ defaultGrocer: Grocer.Kroger })
+    renderSendToCart([line('eggs', 12)])
+
+    expect(screen.getByLabelText('Your zip code')).toBeInTheDocument()
+    screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked())
+  })
+
+  it('asks no zip when Kroger is not offered', () => {
+    mocks.options = options({ grocers: [{ grocer: Grocer.Walmart, connected: true }] })
+    renderSendToCart([line('eggs', 12, '1')])
+
+    expect(screen.queryByLabelText('Your zip code')).not.toBeInTheDocument()
   })
 
   it('shows free members the upgrade prompt, not the picker', () => {
@@ -151,6 +186,7 @@ describe('SendToCart', () => {
           url: 'https://instacart.example/list',
           matchedCount: 9,
           unmatched: [{ key: 'achiote', name: 'Achiote paste', display: '1 × 3.5 oz' }],
+          substitutes: [{ key: 'marinara', name: 'Filippo Berio marinara', product: 'Great Value Marinara' }],
         },
       },
     })
@@ -166,6 +202,7 @@ describe('SendToCart', () => {
     )
 
     expect(screen.getByText(/Achiote paste/)).toBeInTheDocument()
+    expect(screen.getByText('Great Value Marinara for Filippo Berio marinara')).toBeInTheDocument()
     expect(mocks.send).toHaveBeenCalledWith({
       variables: {
         input: expect.objectContaining({
