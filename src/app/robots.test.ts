@@ -13,11 +13,11 @@ describe('robots.txt', () => {
     if (Array.isArray(response.rules)) {
       expect(response.rules[0]?.userAgent).toBe('*')
       expect(response.rules[0]?.allow).toBe('/')
-      expect(response.rules[0]?.disallow).toBe('/profile/')
+      expect(response.rules[0]?.disallow).toEqual(['/profile/', '/recipes/drafts/'])
     } else {
       expect(response.rules?.userAgent).toBe('*')
       expect(response.rules?.allow).toBe('/')
-      expect(response.rules?.disallow).toBe('/profile/')
+      expect(response.rules?.disallow).toEqual(['/profile/', '/recipes/drafts/'])
     }
 
     expect(response.sitemap).toContain('/sitemap.xml')
