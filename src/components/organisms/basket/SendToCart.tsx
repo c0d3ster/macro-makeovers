@@ -59,6 +59,10 @@ const KROGER_CONNECT_URL = '/api/grocery/kroger/connect'
 const buttonStyles =
   'w-full cursor-pointer rounded-lg bg-primary px-4 py-3 font-medium text-on-primary transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
 
+// Back and start over: outlined, so the step's main button stays the one to press
+const secondaryButtonStyles =
+  'cursor-pointer rounded-lg border border-text-muted/40 px-4 py-3 font-medium text-text transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none'
+
 // Instacart's terms fix the CTA: "Shop on Instacart", 46px tall, 29.5px radius. Their full-color
 // logo (22px) goes in front, and their brand colors replace ours, once we have their brand kit.
 const instacartButtonStyles =
@@ -155,6 +159,32 @@ const StoreSearchResult = ({
   </p>
 )
 
+type Step = 'store' | 'review' | 'cart'
+
+const STEPS: { id: Step; label: string }[] = [
+  { id: 'store', label: 'Store' },
+  { id: 'review', label: 'Review' },
+  { id: 'cart', label: 'Cart' },
+]
+
+// Where the member is in the three steps: pick a store, review what goes in, then the cart
+const StepIndicator = ({ step }: { step: Step }): ReactElement => {
+  const current = STEPS.findIndex(({ id }) => id === step)
+  return (
+    <ol className='flex gap-4 text-sm'>
+      {STEPS.map(({ id, label }, index) => (
+        <li
+          key={id}
+          aria-current={index === current ? 'step' : undefined}
+          className={index === current ? 'font-semibold text-text' : 'text-text-muted'}
+        >
+          {index + 1}. {label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 type PickerProps = {
   options: Options
   lines: readonly BasketLine[]
@@ -181,6 +211,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const [chosen, setChosen] = useState<GrocerId | undefined>(undefined)
   const [zip, setZip] = useState(remembered?.zip ?? '')
   const [storeId, setStoreId] = useState<string | undefined>(undefined)
+  const [step, setStep] = useState<Step>('store')
   const [handoff, setHandoff] = useState<Handoff | undefined>(undefined)
   const [failure, setFailure] = useState<{ code?: string; message: string } | undefined>(
     undefined
@@ -240,155 +271,236 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
         },
       })
       const sent = result.data?.sendBasketToGrocer
-      if (sent) setHandoff({ ...sent, grocer: TO_ID[sent.grocer] })
+      if (sent) {
+        setHandoff({ ...sent, grocer: TO_ID[sent.grocer] })
+        setStep('cart')
+      }
     } catch (error) {
       setFailure(readError(error))
     }
   }
 
   const sendLabel = sendState.loading ? 'Sending…' : info?.sendLabel
+  // Step one is done once there's a grocer, and a pickup store for Kroger
+  const hasStore = Boolean(grocer) && (grocer !== 'kroger' || Boolean(selectedStore))
   // A grocer that can't add every item is never sent a short cart: the member checks those items
   // off (bought elsewhere) or picks another grocer
-  const canSend =
-    Boolean(grocer) && missing.length === 0 && (grocer !== 'kroger' || Boolean(selectedStore))
+  const canSend = hasStore && missing.length === 0
+  const toBuy = lines.filter(({ key }) => !checked.has(key))
+  // Items the grocer fills with a different product, known before sending
+  const swaps = grocer
+    ? toBuy.flatMap(({ key, item }) => {
+        const product = item.grocers?.[grocer]?.substitute
+        return product ? [{ key, name: item.name, product }] : []
+      })
+    : []
+
+  const startOver = (): void => {
+    setHandoff(undefined)
+    setFailure(undefined)
+    setStep('store')
+  }
 
   return (
     <div className='mt-4 flex flex-col gap-4'>
-      {needsZip && (
-        <div className='flex flex-col gap-2'>
-          <label htmlFor='grocer-zip' className='text-sm font-medium text-text'>
-            Your zip code
-          </label>
-          <div className='flex gap-2'>
-            <input
-              id='grocer-zip'
-              inputMode='numeric'
-              autoComplete='postal-code'
-              maxLength={5}
-              value={zip}
-              onChange={(event) => setZip(event.target.value.replace(/\D/g, ''))}
-              className='w-28 rounded-lg border border-text-muted/40 bg-background px-3 py-2 text-text'
+      <StepIndicator step={step} />
+
+      {step === 'store' && (
+        <>
+        {needsZip && (
+          <div className='flex flex-col gap-2'>
+            <label htmlFor='grocer-zip' className='text-sm font-medium text-text'>
+              Your zip code
+            </label>
+            <div className='flex gap-2'>
+              <input
+                id='grocer-zip'
+                inputMode='numeric'
+                autoComplete='postal-code'
+                maxLength={5}
+                value={zip}
+                onChange={(event) => setZip(event.target.value.replace(/\D/g, ''))}
+                className='w-28 rounded-lg border border-text-muted/40 bg-background px-3 py-2 text-text'
+              />
+              <button
+                type='button'
+                onClick={lookUp}
+                disabled={!isZip(zip) || storesQuery.loading}
+                className='cursor-pointer rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary hover:bg-primary hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                {storesQuery.loading ? 'Finding…' : 'Find stores'}
+              </button>
+            </div>
+            <p className='text-xs text-text-muted'>
+              We suggest a store with pickup near you. Pickup keeps checkout closest to our
+              estimate.
+            </p>
+            {storesQuery.error && (
+              <p role='alert' className='text-sm text-red-400'>
+                {readError(storesQuery.error).message}
+              </p>
+            )}
+          </div>
+        )}
+        {suggestion && searchedZip && (
+          <StoreSearchResult
+            zip={searchedZip}
+            storeCount={suggestion.krogerStores.length}
+            {...(suggestedId ? { suggestedName: GROCERS[suggestedId].name } : {})}
+          />
+        )}
+
+        <fieldset className='flex flex-col gap-2'>
+          <legend className='mb-2 text-sm font-medium text-text'>Where to shop</legend>
+          {ordered.map((id) => (
+            <GrocerChoice
+              key={id}
+              info={GROCERS[id]}
+              checked={grocer === id}
+              onSelect={() => setChosen(id)}
+              estimate={carts[id]?.subtotal ?? 0}
+              missing={(carts[id]?.missing ?? []).map(({ item }) => item.name)}
             />
+          ))}
+        </fieldset>
+
+        {grocer === 'kroger' && krogerStores.length > 0 && (
+          <div className='flex flex-col gap-2'>
+            <label htmlFor='kroger-store' className='text-sm font-medium text-text'>
+              Pickup store
+            </label>
+            <select
+              id='kroger-store'
+              value={selectedStore?.id}
+              onChange={(event) => setStoreId(event.target.value)}
+              className='rounded-lg border border-text-muted/40 bg-background px-3 py-2 text-text'
+            >
+              {krogerStores.map(({ id, name, address }) => (
+                <option key={id} value={id}>
+                  {address ? `${name}, ${address}` : name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {grocer === 'kroger' && suggestion && krogerStores.length === 0 && (
+          <p className='text-sm text-text-muted'>
+            No Kroger-family store within reach of that zip. Pick another store above.
+          </p>
+        )}
+
+          <button
+            type='button'
+            onClick={() => setStep('review')}
+            disabled={!hasStore}
+            className={buttonStyles}
+          >
+            {hasStore ? 'Continue' : 'Pick a store'}
+          </button>
+        </>
+      )}
+
+      {step === 'review' && grocer && info && cart && (
+        <>
+          <div className='flex flex-col gap-1'>
+            <p className='font-medium text-text'>
+              {info.name}
+              {grocer === 'kroger' && selectedStore ? `, ${selectedStore.name}` : ''}
+            </p>
+            <p className='text-sm text-text-muted'>
+              {toBuy.length === 1 ? '1 item' : `${toBuy.length} items`}, about{' '}
+              <span className='font-semibold text-text'>{formatMoney(cart.subtotal)}</span>
+              {checked.size > 0 && ', leaving out what you checked off'}
+            </p>
+          </div>
+
+          {swaps.length > 0 && (
+            <div>
+              <p className='text-sm font-medium text-text'>
+                {info.name} doesn&apos;t carry these, so your cart gets a close match:
+              </p>
+              <ul className='mt-1 list-disc pl-5 text-sm text-text-muted'>
+                {swaps.map(({ key, name, product }) => (
+                  <li key={key}>
+                    {product} for {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {missing.length > 0 && (
+            <p role='alert' className='text-sm text-text'>
+              {info.name} can&apos;t add {missing.map(({ item }) => item.name).join(', ')}. Check{' '}
+              {missing.length === 1 ? 'it' : 'them'} off in the list above if you&apos;ll get{' '}
+              {missing.length === 1 ? 'it' : 'them'} elsewhere, or go back and pick another store,
+              so nothing gets left out of your cart.
+            </p>
+          )}
+          <SmallOrderNote grocer={grocer} subtotal={cart.subtotal} />
+
+          {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
+          <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
+
+          {failure && (
+            <div role='alert' className='flex flex-col gap-1 text-sm'>
+              <p className='font-medium text-text'>{failure.message}</p>
+              {failure.code === 'GROCER_AUTH_REQUIRED' ? (
+                <a href={KROGER_CONNECT_URL} className='font-medium text-primary hover:underline'>
+                  Connect Kroger again
+                </a>
+              ) : (
+                <p className='text-text-muted'>
+                  You can still copy the shopping list above and shop it yourself.
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className='flex gap-2'>
             <button
               type='button'
-              onClick={lookUp}
-              disabled={!isZip(zip) || storesQuery.loading}
-              className='cursor-pointer rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary hover:bg-primary hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-50'
+              onClick={() => {
+                setFailure(undefined)
+                setStep('store')
+              }}
+              className={secondaryButtonStyles}
             >
-              {storesQuery.loading ? 'Finding…' : 'Find stores'}
+              Back
             </button>
+            {grocer === 'kroger' && !krogerConnected ? (
+              <a href={KROGER_CONNECT_URL} className={`${buttonStyles} flex-1 text-center`}>
+                Connect your Kroger account
+              </a>
+            ) : (
+              <button
+                type='button'
+                onClick={() => void send()}
+                disabled={!canSend || sendState.loading}
+                className={`${grocer === 'instacart' ? instacartButtonStyles : buttonStyles} flex-1`}
+              >
+                {sendLabel}
+              </button>
+            )}
           </div>
-          <p className='text-xs text-text-muted'>
-            We suggest a store with pickup near you. Pickup keeps checkout closest to our
-            estimate.
-          </p>
-          {storesQuery.error && (
-            <p role='alert' className='text-sm text-red-400'>
-              {readError(storesQuery.error).message}
-            </p>
-          )}
-        </div>
-      )}
-      {suggestion && searchedZip && (
-        <StoreSearchResult
-          zip={searchedZip}
-          storeCount={suggestion.krogerStores.length}
-          {...(suggestedId ? { suggestedName: GROCERS[suggestedId].name } : {})}
-        />
+        </>
       )}
 
-      <fieldset className='flex flex-col gap-2'>
-        <legend className='mb-2 text-sm font-medium text-text'>Where to shop</legend>
-        {ordered.map((id) => (
-          <GrocerChoice
-            key={id}
-            info={GROCERS[id]}
-            checked={grocer === id}
-            onSelect={() => setChosen(id)}
-            estimate={carts[id]?.subtotal ?? 0}
-            missing={(carts[id]?.missing ?? []).map(({ item }) => item.name)}
+      {step === 'cart' && handoff && (
+        <>
+          <HandoffSummary
+            info={GROCERS[handoff.grocer]}
+            url={handoff.url}
+            matchedCount={handoff.matchedCount}
+            unmatched={handoff.unmatched}
+            substitutes={handoff.substitutes}
+            storeTotal={handoff.storeTotal}
+            unpricedCount={handoff.unpricedCount}
           />
-        ))}
-      </fieldset>
-
-      {grocer === 'kroger' && krogerStores.length > 0 && (
-        <div className='flex flex-col gap-2'>
-          <label htmlFor='kroger-store' className='text-sm font-medium text-text'>
-            Pickup store
-          </label>
-          <select
-            id='kroger-store'
-            value={selectedStore?.id}
-            onChange={(event) => setStoreId(event.target.value)}
-            className='rounded-lg border border-text-muted/40 bg-background px-3 py-2 text-text'
-          >
-            {krogerStores.map(({ id, name, address }) => (
-              <option key={id} value={id}>
-                {address ? `${name}, ${address}` : name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      {grocer === 'kroger' && suggestion && krogerStores.length === 0 && (
-        <p className='text-sm text-text-muted'>
-          No Kroger-family store within reach of that zip. Pick another store above.
-        </p>
-      )}
-
-      {grocer && missing.length > 0 && (
-        <p role='alert' className='text-sm text-text'>
-          {GROCERS[grocer].name} can&apos;t add{' '}
-          {missing.map(({ item }) => item.name).join(', ')}. Check{' '}
-          {missing.length === 1 ? 'it' : 'them'} off in the list above if you&apos;ll get{' '}
-          {missing.length === 1 ? 'it' : 'them'} elsewhere, or pick another store, so nothing gets
-          left out of your cart.
-        </p>
-      )}
-      {grocer && cart && <SmallOrderNote grocer={grocer} subtotal={cart.subtotal} />}
-
-      {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
-      <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
-
-      {grocer === 'kroger' && !krogerConnected ? (
-        <a href={KROGER_CONNECT_URL} className={`${buttonStyles} text-center`}>
-          Connect your Kroger account
-        </a>
-      ) : (
-        <button
-          type='button'
-          onClick={() => void send()}
-          disabled={!canSend || sendState.loading}
-          className={grocer === 'instacart' ? instacartButtonStyles : buttonStyles}
-        >
-          {sendLabel ?? 'Pick a store'}
-        </button>
-      )}
-
-      {handoff && (
-        <HandoffSummary
-          info={GROCERS[handoff.grocer]}
-          url={handoff.url}
-          matchedCount={handoff.matchedCount}
-          unmatched={handoff.unmatched}
-          substitutes={handoff.substitutes}
-          storeTotal={handoff.storeTotal}
-          unpricedCount={handoff.unpricedCount}
-        />
-      )}
-      {failure && (
-        <div role='alert' className='flex flex-col gap-1 text-sm'>
-          <p className='font-medium text-text'>{failure.message}</p>
-          {failure.code === 'GROCER_AUTH_REQUIRED' ? (
-            <a href={KROGER_CONNECT_URL} className='font-medium text-primary hover:underline'>
-              Connect Kroger again
-            </a>
-          ) : (
-            <p className='text-text-muted'>
-              You can still copy the shopping list above and shop it yourself.
-            </p>
-          )}
-        </div>
+          <button type='button' onClick={startOver} className={secondaryButtonStyles}>
+            Start over
+          </button>
+        </>
       )}
     </div>
   )
@@ -405,18 +517,33 @@ export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactEl
 
   return (
     <div className='rounded-xl bg-surface p-4'>
-      <button
-        type='button'
-        aria-expanded={isOpen}
-        onClick={() => {
-          // Opening it shows the paid-plan note, which is the upgrade prompt for ordering
-          if (!isOpen) track('upgrade_prompt_seen', { feature: 'send_to_cart' })
-          setIsOpen(!isOpen)
-        }}
-        className={buttonStyles}
-      >
-        Send to cart
-      </button>
+      {isOpen ? (
+        // Open, the steps carry their own buttons, so the opener becomes a header with a close
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-lg font-semibold text-text'>Send to cart</h2>
+          <button
+            type='button'
+            aria-expanded
+            onClick={() => setIsOpen(false)}
+            className='cursor-pointer text-sm text-text-muted hover:text-text'
+          >
+            Close
+          </button>
+        </div>
+      ) : (
+        <button
+          type='button'
+          aria-expanded={false}
+          onClick={() => {
+            // Opening it shows the paid-plan note, which is the upgrade prompt for ordering
+            track('upgrade_prompt_seen', { feature: 'send_to_cart' })
+            setIsOpen(true)
+          }}
+          className={buttonStyles}
+        >
+          Send to cart
+        </button>
+      )}
       {isOpen &&
         (options.hasPaidAccess ? (
           <GrocerPicker options={options} lines={lines} />

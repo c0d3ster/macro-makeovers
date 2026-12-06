@@ -61,6 +61,11 @@ const renderSendToCart = (lines: BasketLine[] = []): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Send to cart' }))
 }
 
+// Step one to step two: the store is picked, so on to the review
+const continueToReview = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
 describe('SendToCart', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -89,6 +94,9 @@ describe('SendToCart', () => {
     renderSendToCart([line('eggs', 12, '1'), line('milk', 8, '2')])
 
     expect(screen.getByRole('radio', { name: /Walmart/ })).toHaveAccessibleName(/about \$20\.00/)
+
+    continueToReview()
+
     expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
   })
 
@@ -97,6 +105,7 @@ describe('SendToCart', () => {
       remembered: { grocer: Grocer.Kroger, storeId: 's1', storeName: 'Kroger', zip: '45202' },
     })
     renderSendToCart([line('eggs', 30)])
+    continueToReview()
 
     expect(screen.getByText(/Kroger adds a \$4\.95 fee/)).toHaveTextContent(
       'Kroger adds a $4.95 fee to orders under $35.00. Add about $5.00 more'
@@ -109,6 +118,7 @@ describe('SendToCart', () => {
       defaultGrocer: Grocer.Walmart,
     })
     renderSendToCart([line('eggs', 35, '1')])
+    continueToReview()
 
     expect(screen.queryByText(/adds a \$6\.99 fee/)).not.toBeInTheDocument()
   })
@@ -123,6 +133,9 @@ describe('SendToCart', () => {
     expect(screen.getByRole('radio', { name: /Walmart/ })).toHaveAccessibleName(
       /Can't add 1 item: tahini name/
     )
+
+    continueToReview()
+
     expect(screen.getByRole('alert')).toHaveTextContent(/Check it off in the list above/)
     expect(screen.getByRole('button', { name: 'Send to my Walmart cart' })).toBeDisabled()
   })
@@ -175,6 +188,9 @@ describe('SendToCart', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Instacart/ }))
 
     expect(screen.getByText(/charge more than their shelf prices/)).toBeInTheDocument()
+
+    continueToReview()
+
     expect(screen.getByRole('button', { name: 'Shop on Instacart' })).toBeEnabled()
   })
 
@@ -195,6 +211,7 @@ describe('SendToCart', () => {
       },
     })
     renderSendToCart()
+    continueToReview()
 
     fireEvent.click(screen.getByRole('button', { name: 'Shop on Instacart' }))
 
@@ -207,6 +224,7 @@ describe('SendToCart', () => {
 
     expect(screen.getByText(/Achiote paste/)).toBeInTheDocument()
     expect(screen.getByText('Great Value Marinara for Filippo Berio marinara')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('3. Cart')
     expect(mocks.send).toHaveBeenCalledWith({
       variables: {
         input: expect.objectContaining({
@@ -227,6 +245,7 @@ describe('SendToCart', () => {
       defaultGrocer: Grocer.Kroger,
     })
     renderSendToCart()
+    continueToReview()
 
     expect(screen.getByRole('link', { name: 'Connect your Kroger account' })).toHaveAttribute(
       'href',
@@ -242,6 +261,7 @@ describe('SendToCart', () => {
       errors: [{ message: 'Instacart could not make your list.', extensions: { code: 'GROCER_UNAVAILABLE' } }],
     })
     renderSendToCart()
+    continueToReview()
 
     fireEvent.click(screen.getByRole('button', { name: 'Shop on Instacart' }))
 
@@ -250,5 +270,39 @@ describe('SendToCart', () => {
     )
 
     expect(screen.getByRole('alert')).toHaveTextContent(/copy the shopping list/)
+  })
+
+  it('names known swaps before sending, and goes back to the store step', () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    const marinara = {
+      key: 'marinara',
+      cost: 5,
+      item: {
+        name: 'Filippo Berio marinara',
+        grocers: { walmart: { productId: '1', substitute: 'Bertolli Organic Marinara' } },
+      },
+    } as BasketLine
+    renderSendToCart([marinara])
+    continueToReview()
+
+    expect(screen.getByText('Bertolli Organic Marinara for Filippo Berio marinara')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByRole('radio', { name: /Walmart/ })).toBeInTheDocument()
+  })
+
+  it('turns the opener into a header with a close button', () => {
+    mocks.options = options()
+    renderSendToCart()
+
+    expect(screen.queryByRole('button', { name: 'Send to cart' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.getByRole('button', { name: 'Send to cart' })).toBeInTheDocument()
   })
 })
