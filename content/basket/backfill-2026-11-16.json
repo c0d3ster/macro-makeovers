@@ -38,8 +38,8 @@
       "basil": 0.25
     },
     "builds": {
-      "with-3-oz-dry-pasta-3-cups-sauce": { "marinara": 3, "pasta": 12 },
-      "with-4-oz-dry-pasta-3-5-cups-sauce": { "marinara": 3.5, "pasta": 16 }
+      "with-3-oz-dry-pasta-3-cups-sauce": { "marinara": 3, "pasta_spaghetti": 12 },
+      "with-4-oz-dry-pasta-3-5-cups-sauce": { "marinara": 3.5, "pasta_spaghetti": 16 }
     }
   },
   "garlic-sirloin-stir-fry": {

@@ -68,7 +68,7 @@
     },
     {
       "group": "Rest of dish",
-      "raw": "1 box (16oz dry) pasta, still needs a big pot of hard-boiling water"
+      "raw": "1 box (16oz dry) fettuccine, still needs a big pot of hard-boiling water"
     },
     {
       "group": "Rest of dish",
@@ -182,7 +182,7 @@
   ],
   "basketLines": {
     "chicken_breast": 1.5,
-    "pasta": 16,
+    "pasta_fettuccine": 16,
     "cottage": 16,
     "parm": 5,
     "butter": 2,

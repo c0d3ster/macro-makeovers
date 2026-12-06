@@ -765,8 +765,8 @@
     }
   },
   {
-    "key": "pasta",
-    "name": "Pasta (Great Value)",
+    "key": "pasta_elbow",
+    "name": "Elbow macaroni (Great Value)",
     "pack": "16 oz box",
     "packQuantity": 16,
     "unit": "oz",
@@ -777,10 +777,70 @@
     "priceSource": "W",
     "isEstimate": false,
     "pricedOn": "2026-11-11",
-    "searchTerm": "penne pasta",
+    "searchTerm": "elbow macaroni",
     "grocers": {
       "walmart": {
-        "productId": "10534084"
+        "productId": "10534107"
+      }
+    }
+  },
+  {
+    "key": "pasta_fettuccine",
+    "name": "Fettuccine (Great Value)",
+    "pack": "16 oz box",
+    "packQuantity": 16,
+    "unit": "oz",
+    "price": 0.98,
+    "section": "pantry",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": false,
+    "pricedOn": "2026-11-11",
+    "searchTerm": "fettuccine pasta",
+    "grocers": {
+      "walmart": {
+        "productId": "12329728"
+      }
+    }
+  },
+  {
+    "key": "pasta_linguine",
+    "name": "Linguine (Great Value)",
+    "pack": "16 oz box",
+    "packQuantity": 16,
+    "unit": "oz",
+    "price": 0.98,
+    "section": "pantry",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": false,
+    "pricedOn": "2026-11-11",
+    "searchTerm": "linguine pasta",
+    "grocers": {
+      "walmart": {
+        "productId": "10534116"
+      }
+    }
+  },
+  {
+    "key": "pasta_spaghetti",
+    "name": "Spaghetti (Great Value)",
+    "pack": "16 oz box",
+    "packQuantity": 16,
+    "unit": "oz",
+    "price": 0.98,
+    "section": "pantry",
+    "pantry": false,
+    "perishable": false,
+    "priceSource": "W",
+    "isEstimate": false,
+    "pricedOn": "2026-11-11",
+    "searchTerm": "spaghetti pasta",
+    "grocers": {
+      "walmart": {
+        "productId": "10534115"
       }
     }
   },
