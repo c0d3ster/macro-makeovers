@@ -1,13 +1,13 @@
 // Writes the seed basket data in content/ to a database: the price book in
 // content/basket/items.json, and the basketLines of recipes that already exist there, without
 // re-importing the recipes themselves (the database is the source of truth for recipes, and the
-// seed files can be behind it). A dry run by default: it prints what would change and what each
+// seed files are a frozen snapshot, behind it). Local only: there is no :prod script, since the
+// snapshot would overwrite prices and mappings changed since. A dry run by default: it prints what would change and what each
 // recipe build would cost per serving, and writes nothing.
 //
 //   pnpm basket:sync                                  # dry run against .env (local)
 //   pnpm basket:sync --apply                          # write it
 //   pnpm basket:sync --lines content/basket/lines/2026-11-16.json
-//   pnpm basket:sync:prod                             # dry run against .env.production
 //
 // --lines adds a file of basket lines for recipes that live only in the database, shaped
 // { "slug": { "basketLines": {...}, "builds": { "build-key": {...} } } }. A recipe in it wins

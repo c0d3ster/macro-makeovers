@@ -84,7 +84,7 @@ Phase 1 is tasks 1 to 5 and 7. Phase 2 is task 8. Phase 3 is task 6 and requirem
 
 ### Data
 
-- Prices and recipe lines: in the database (requirement 2). The seed copy is `content/basket/items.json` and the seed recipes' `basketLines`, written with `pnpm basket:sync`. The note under the list shows the range of `priced_on` dates.
+- Prices and recipe lines: in the database (requirement 2). The seed copy is `content/basket/items.json` and the seed recipes' `basketLines`, a frozen snapshot written to local databases with `pnpm basket:sync`. The note under the list shows the range of `priced_on` dates.
 - Browser storage (`macro-makeovers-basket-v1`): entries of `{ slug, build?, servings }`, the staples the member is out of (`neededStaples`), and checked item keys. Repeats and bad servings are dropped on read. Recipes that lost their basket data drop out on `/basket`, which has the catalog, so a catalog that fails to load never empties a saved basket.
 - Account basket, not built: `baskets(id, user_id, needed_staples, updated_at)`, one per user for now. `basket_entries(basket_id, recipe_id, build_key, servings)` and `basket_checks(basket_id, item_key)`.
 - RLS: a member reads and writes only their own basket.
