@@ -68,6 +68,13 @@ describe('BasketView', () => {
     expect(screen.getByText(/coming with the paid plan/)).toBeInTheDocument()
   })
 
+  it("shows each recipe's per serving like its recipe page, and its part of the trip", () => {
+    saveBasket(['spicy-turkey-chili'])
+    renderBasket()
+
+    expect(screen.getByText(/\/serving · /)).toHaveTextContent(/\$\d+\.\d{2}\/serving · \$\d+\.\d{2} of this trip/)
+  })
+
   it('adds the suggested recipe', () => {
     saveBasket(['spicy-turkey-chili'])
     renderBasket()

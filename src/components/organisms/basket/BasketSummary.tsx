@@ -69,6 +69,15 @@ export const BasketSummary = ({
           buy
         </span>
       )}
+      {/* The table below has the leftovers when there is a saving; without it they go here, so
+          the trip total and the recipes' cost per serving reconcile */}
+      {comparison.saving < 0.01 && totals.leftoverCost >= 1 && (
+        <span>
+          about{' '}
+          <span className='font-semibold text-text'>{formatMoney(totals.leftoverCost)}</span>{' '}
+          of it left over for later
+        </span>
+      )}
       {comparison.saving >= 0.01 && (
         <span>
           saves{' '}

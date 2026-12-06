@@ -10,6 +10,7 @@ import type { BasketCatalog } from '@/libs/basket'
 import {
   compareToWritten,
   computeBasket,
+  costPerServing,
   findBasketRecipe,
   formatMoney,
   hasBasketRecipe,
@@ -126,6 +127,9 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
           entries={entries}
           recipes={recipes}
           shares={recipeShares(catalog, entries, options)}
+          perServing={
+            new Map(entries.map((entry) => [entry.slug, costPerServing(catalog, [entry])]))
+          }
         />
         <BasketSummary
           totals={totals}
@@ -176,9 +180,9 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
       <p className='text-sm text-text-muted'>
         Costs are estimates from the lowest prices found at national chains on{' '}
         {formatPriceDates(catalog)}, and each item shows where its price came
-        from. The total buys whole packs,
-        and each recipe&apos;s cost per serving here is its share of those
-        packs. Recipe pages count only what a recipe uses, so they read lower.
+        from. Cost per serving counts only what each recipe uses, the same as its
+        recipe page. The trip buys whole packs, so each recipe&apos;s part of the
+        trip, and the total, include the leftovers you keep.
       </p>
     </div>
   )

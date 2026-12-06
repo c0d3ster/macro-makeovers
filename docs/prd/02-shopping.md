@@ -32,7 +32,8 @@ From the basket, a member taps "Send to cart", picks a grocer, and lands in that
 
 - **Trip cost:** the cheapest mix of pack sizes that covers what every recipe in the basket needs, bought once across all of them. Items sold per lb are priced by exact weight. This is what the receipt shows, and the bundling saving only shows up here.
 - **Prorated cost:** a recipe's share of the smallest pack size that covers what it uses (a bigger size wins when it costs at most 10 percent more). This is how the cost estimates and the `$` tiers on recipe pages are calculated. It is derived from the lines and prices, never stored, and an import warns when a listed build lands in a different tier than it says.
-- **Per serving in the basket:** each recipe's part of the pooled trip at the register, divided by its servings. A recipe starts at its own trip's price and takes its part of what pooling saves on each item it shares. So it reads higher than the recipe page, and a note under the list says why.
+- **Per serving in the basket:** the same prorated cost per serving as the recipe page, so the two always agree.
+- **Part of this trip:** each recipe's part of the pooled trip at the register, whole packs included. A recipe starts at its own trip's price and takes its part of what pooling saves on each item it shares. The parts add up to the trip total, and the gap between them and per serving is the leftovers, which the summary shows.
 - **Saved:** every recipe bought as written (on its own trip, at its own servings, scaled to the servings in the basket, and for the same build) minus the pooled trip. One number covers both pooling and cooking more servings than the recipe makes.
 - **Leftovers:** what the trip buys but the recipes do not use. When short-shelf-life items left over come to at least a dollar, a note names them: "About $3 of cilantro and spinach may spoil before you use them."
 - Label every cost an estimate, with the date of the price snapshot.
