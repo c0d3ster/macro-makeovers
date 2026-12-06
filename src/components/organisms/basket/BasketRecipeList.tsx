@@ -20,14 +20,18 @@ type BasketRecipeListProps = {
   recipes: BasketRecipeLookup
   // Each recipe's checkout cost per serving in this trip, and alone
   shares: Map<string, RecipeShare>
+  // Each recipe's cost per serving as its recipe page shows it: only what it uses
+  perServing: Map<string, number>
 }
 
-// The recipes in this trip, each with how many servings to cook and a remove button. The cost
-// per serving follows the stepper, so filling packs you are already buying shows as a saving.
+// The recipes in this trip, each with how many servings to cook and a remove button. Each shows
+// two costs: per serving as its recipe page has it (only what it uses), and its part of this trip
+// at the register, whole packs included. The trip parts add up to the trip total.
 export const BasketRecipeList = ({
   entries,
   recipes,
   shares,
+  perServing,
 }: BasketRecipeListProps): ReactElement => {
   const { setServings, remove } = useBasket()
 
@@ -36,10 +40,7 @@ export const BasketRecipeList = ({
       {entries.map(({ slug, build, servings }) => {
         const { title } = recipeInfo(recipes, slug, build)
         const share = shares.get(slug)
-        // Bundling or cooking more moved the price off what the recipe normally costs
-        const compares =
-          share &&
-          Math.abs(share.togetherPerServing - share.writtenPerServing) >= 0.01
+        const used = perServing.get(slug)
 
         return (
           <li
@@ -54,14 +55,19 @@ export const BasketRecipeList = ({
                 {title}
               </Link>
               <p className='text-sm text-text-muted'>
+                {used !== undefined && (
+                  <>
+                    <span className='font-semibold text-text'>{formatMoney(used)}</span>
+                    /serving
+                  </>
+                )}
+                {used !== undefined && share && ' · '}
                 {share && (
                   <>
                     <span className='font-semibold text-text'>
-                      {formatMoney(share.togetherPerServing)}
-                    </span>
-                    /serving
-                    {compares &&
-                      ` (normally ${formatMoney(share.writtenPerServing)})`}
+                      {formatMoney(share.togetherPerServing * servings)}
+                    </span>{' '}
+                    of this trip
                   </>
                 )}
               </p>
