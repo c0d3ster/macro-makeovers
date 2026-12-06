@@ -86,7 +86,9 @@ dashboard to cut it off.
 
 The 16 seed recipes (14 dishes and 2 sauces) live in `content/recipes/*.json` and are already in the database. The database
 is the source of truth, so new and edited recipes go through the admin or the Claude connector,
-not a markdown file.
+not a markdown file. The seed files, with `content/basket/items.json`, are a frozen snapshot for
+tests and fresh local databases. They are not kept in step with the hosted database, so don't
+edit them to mirror a change made there.
 
 On a fresh database, run `pnpm basket:sync --apply` first: it saves the price book in
 `content/basket/items.json`, which the seeds' basket lines point at, and skips recipes it
@@ -96,7 +98,6 @@ cannot find yet.
 pnpm recipe:import content/recipes --dry-run   # validate and diff, write nothing
 pnpm recipe:import content/recipes             # import (new slugs only)
 pnpm recipe:import content/recipes --overwrite # replace recipes that already exist
-pnpm recipe:import:prod content/recipes        # same, against the hosted database
 ```
 
 Recipes added on the live site only exist in the hosted database. To copy them into dev, export
@@ -270,10 +271,11 @@ amount, a new item, or `0` to drop a line. A build without them shops like the r
 - The admin editor has a Basket section for the lines, each build's changes, and live cost per
   serving.
 
-`pnpm basket:sync` (local) and `pnpm basket:sync:prod` write the seed price book and the seed
-recipes' lines to recipes that already exist, without re-importing them. `--lines <file>` adds
+`pnpm basket:sync` writes the seed price book and the seed recipes' lines to a local database's
+recipes that already exist, without re-importing them. `--lines <file>` adds
 lines for recipes that live only in the database, like `content/basket/backfill-2026-11-16.json`.
 It is a dry run that prints each change and each build's cost per serving until `--apply`.
+There is no `:prod` version: hosted prices and lines change through the connector or the admin.
 
 ## Variants
 

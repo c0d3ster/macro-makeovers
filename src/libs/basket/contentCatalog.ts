@@ -10,7 +10,8 @@ import type { BasketCatalog } from './basketTypes'
 import { toBasketRecipe, toCatalogItem } from './recipePricing'
 
 // The seed basket data in content/: the price book in content/basket/items.json and each seed
-// recipe's basketLines. Tests price from it, and scripts/backfillBasket.ts writes it to a
+// recipe's basketLines. A frozen snapshot for tests and fresh local databases, not a mirror of
+// the hosted database: changes there do not come back here. Tests price from it, and scripts/backfillBasket.ts writes it to a
 // database. Node only: not exported from the basket barrel.
 
 type ContentPaths = {
