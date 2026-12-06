@@ -325,9 +325,9 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
   const quote = quoteStoreId ? quoteQuery.data?.groceryQuote : undefined
   const notAtStore = quote?.unmatched ?? []
 
-  const connectKroger = (): void => {
+  // Runs on the link's click, before the browser leaves for Kroger
+  const rememberStore = (): void => {
     savePending({ zip, ...(selectedStore ? { store: selectedStore } : {}) })
-    window.location.assign(KROGER_CONNECT_URL)
   }
 
   const lookUp = (): void => {
@@ -559,13 +559,13 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
             <div role='alert' className='flex flex-col gap-1 text-sm'>
               <p className='font-medium text-text'>{failure.message}</p>
               {failure.code === 'GROCER_AUTH_REQUIRED' || krogerReturn?.status === 'failed' ? (
-                <button
-                  type='button'
-                  onClick={connectKroger}
-                  className='cursor-pointer text-left font-medium text-primary hover:underline'
+                <a
+                  href={KROGER_CONNECT_URL}
+                  onClick={rememberStore}
+                  className='font-medium text-primary hover:underline'
                 >
                   Connect Kroger again
-                </button>
+                </a>
               ) : (
                 <p className='text-text-muted'>
                   You can still copy the shopping list above and shop it yourself.
@@ -586,9 +586,13 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
               Back
             </button>
             {grocer === 'kroger' && !krogerConnected ? (
-              <button type='button' onClick={connectKroger} className={`${buttonStyles} flex-1`}>
+              <a
+                href={KROGER_CONNECT_URL}
+                onClick={rememberStore}
+                className={`${buttonStyles} flex-1 text-center`}
+              >
                 Connect your Kroger account
-              </button>
+              </a>
             ) : (
               <button
                 type='button'
