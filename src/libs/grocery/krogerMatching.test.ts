@@ -39,6 +39,13 @@ describe('krogerSize', () => {
 })
 
 describe('pickKrogerProduct', () => {
+  it('covers the line the cheapest way: single lemons over a tray when they cost less', () => {
+    const tray = { ...product('tray', '4 ct'), items: [{ size: '4 ct', price: { regular: 3.5 } }] }
+    const single = { ...product('one', '1 each'), items: [{ size: '1 each', price: { regular: 0.79 } }] }
+
+    expect(pickKrogerProduct(lemons, [tray, single])).toEqual({ product: single, quantity: 2 })
+  })
+
   it('buys enough of a multi-pack to cover the line, not one per item', () => {
     expect(pickKrogerProduct(lemons, [product('tray', '4 ct')])).toEqual({
       product: product('tray', '4 ct'),
