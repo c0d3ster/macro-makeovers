@@ -179,7 +179,8 @@ insert into public.basket_item_grocer_products (item_key, grocer, product_id, su
 select v.item_key, 'walmart', v.product_id, v.substitute
 from (values
   ('marinara', '658913073', 'Bertolli Organic Marinara Sauce, 24 oz'),
-  ('mozz_log', '15860346', 'BelGioioso Fresh Mozzarella Log, Pre-Sliced, 16 oz')
+  ('mozz_log', '15860346', 'BelGioioso Fresh Mozzarella Log, Pre-Sliced, 16 oz'),
+  ('sw_hashbrowns', '10295798', 'Simply Potatoes Shredded Hash Browns (original), 20 oz')
 ) as v (item_key, product_id, substitute)
 join public.basket_items i on i.key = v.item_key;
 
