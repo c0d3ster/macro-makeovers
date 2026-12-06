@@ -178,6 +178,10 @@ describe('SendToCart', () => {
     expect(mocks.findStores).toHaveBeenCalledWith({ variables: { zip: '45202' } })
     expect(screen.getByRole('radio', { name: /Kroger/ })).toBeChecked()
     expect(screen.getByLabelText('Pickup store')).toHaveValue('s1')
+
+    continueToReview()
+
+    expect(screen.getByText('Kroger, Kroger Downtown')).toBeInTheDocument()
     expect(screen.getByText(/We may earn a commission/)).toBeInTheDocument()
   })
 
