@@ -1,6 +1,8 @@
 import type { HandoffLine, HandoffMeasure } from './groceryTypes'
 import type { KrogerProduct } from './krogerApi'
 
+import { krogerShelfPrice } from './krogerApi'
+
 // Picking a Kroger product for a line and how many to buy. Kroger's search ranks by relevance,
 // not by size or stock, so the first hit can be a 4-lemon tray for a line that wants 2 lemons,
 // or a product the store is out of.
@@ -73,12 +75,6 @@ const preferConventional = (
 // Only the top matches are weighed, so a cheaper but unrelated product further down can't win
 const CANDIDATES = 5
 
-const shelfPrice = ({ items }: KrogerProduct): number | undefined => {
-  const { regular, promo } = items?.[0]?.price ?? {}
-  if (promo && promo > 0) return promo
-  return regular && regular > 0 ? regular : undefined
-}
-
 // The cheapest way among the top in-stock matches to cover the line, comparing products whose
 // size can be read: 2 single lemons over a 4-lemon tray when the singles cost less. With no
 // readable size, the most relevant match at the fallback count. Undefined when nothing is in
@@ -94,7 +90,7 @@ export const pickKrogerProduct = (
     return quantity === undefined ? [] : [{ product, quantity }]
   })
   const cost = ({ product, quantity }: KrogerPick): number =>
-    (shelfPrice(product) ?? Number.POSITIVE_INFINITY) * quantity
+    (krogerShelfPrice(product) ?? Number.POSITIVE_INFINITY) * quantity
   // Stable on ties, so relevance breaks them
   const [best] = [...sized].sort((a, b) => cost(a) - cost(b))
   if (best) return best
