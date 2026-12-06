@@ -174,3 +174,19 @@ export class GroceryHandoff {
   @Field(() => Int)
   unpricedCount!: number
 }
+
+@ObjectType('GroceryQuote', {
+  description: "The basket at the store's own prices before sending, for grocers that report them",
+})
+export class GroceryQuote {
+  @Field(() => Float)
+  total!: number
+
+  @Field(() => Int, { description: 'Items the store found but listed no price for' })
+  unpricedCount!: number
+
+  @Field(() => [HandoffLineResult], {
+    description: "Items the store didn't find or is out of, which sending would leave out",
+  })
+  unmatched!: HandoffLineResult[]
+}

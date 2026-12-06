@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   options: undefined as unknown,
   findStores: vi.fn(),
   stores: undefined as unknown,
+  fetchQuote: vi.fn(),
+  quote: undefined as unknown,
   send: vi.fn(),
 }))
 
@@ -23,6 +25,10 @@ vi.mock('@/apiClients', () => ({
   useGroceryStores: () => [
     mocks.findStores,
     { loading: false, data: mocks.stores ? { groceryStores: mocks.stores } : undefined },
+  ],
+  useGroceryQuote: () => [
+    mocks.fetchQuote,
+    { loading: false, data: mocks.quote ? { groceryQuote: mocks.quote } : undefined },
   ],
   useSendBasketToGrocer: () => [mocks.send, { loading: false }],
 }))
@@ -75,6 +81,8 @@ describe('SendToCart', () => {
     )
     mocks.options = undefined
     mocks.stores = undefined
+    mocks.quote = undefined
+    sessionStorage.clear()
     vi.clearAllMocks()
   })
 
@@ -104,6 +112,7 @@ describe('SendToCart', () => {
     mocks.options = options({
       remembered: { grocer: Grocer.Kroger, storeId: 's1', storeName: 'Kroger', zip: '45202' },
     })
+    mocks.quote = { total: 30, unpricedCount: 0, unmatched: [] }
     renderSendToCart([line('eggs', 30)])
     continueToReview()
 
@@ -251,10 +260,60 @@ describe('SendToCart', () => {
     renderSendToCart()
     continueToReview()
 
-    expect(screen.getByRole('link', { name: 'Connect your Kroger account' })).toHaveAttribute(
-      'href',
-      '/api/grocery/kroger/connect'
+    const connect = screen.getByRole('link', { name: 'Connect your Kroger account' })
+
+    expect(connect).toHaveAttribute('href', '/api/grocery/kroger/connect')
+
+    connect.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(connect)
+
+    expect(JSON.parse(sessionStorage.getItem('mm_kroger_pending') ?? '{}')).toMatchObject({
+      zip: '45202',
+      store: { id: 's1' },
+    })
+  })
+
+  it("prices Kroger at the picked store and names what it doesn't have", () => {
+    mocks.options = options({
+      remembered: { grocer: Grocer.Kroger, storeId: 's1', storeName: 'Kroger Hilltop', zip: '45202' },
+    })
+    mocks.quote = {
+      total: 52.4,
+      unpricedCount: 0,
+      unmatched: [{ key: 'tahini', name: 'Tahini', display: '1 × 11 oz jar' }],
+    }
+    renderSendToCart([line('eggs', 30), line('tahini', 10)])
+
+    expect(screen.getByRole('radio', { name: /Kroger/ })).toHaveAccessibleName(
+      /priced at your store/
     )
+
+    continueToReview()
+
+    expect(mocks.fetchQuote).toHaveBeenCalledWith({
+      variables: { input: expect.objectContaining({ grocer: Grocer.Kroger, storeId: 's1' }) },
+    })
+    expect(screen.getByText(/\$52\.40/)).toBeInTheDocument()
+    expect(screen.getByText(/doesn't have Tahini right now/)).toBeInTheDocument()
+    expect(screen.getByText(/Set your store to Kroger Hilltop/)).toBeInTheDocument()
+  })
+
+  it('reopens on the review step after Kroger sign-in, with the store picked before', () => {
+    mocks.options = options()
+    sessionStorage.setItem(
+      'mm_kroger_pending',
+      JSON.stringify({ zip: '45202', store: { id: 's9', name: 'Kroger Oakley', address: '' } })
+    )
+    window.history.replaceState(null, '', '/basket?kroger=connected')
+    render(
+      <BasketProvider>
+        <SendToCart lines={[line('eggs', 30)]} />
+      </BasketProvider>
+    )
+
+    expect(screen.getByText('Kroger, Kroger Oakley')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    expect(sessionStorage.getItem('mm_kroger_pending')).toBeNull()
   })
 
   it('shows a clear message when the send fails, and points back to the list', async () => {
