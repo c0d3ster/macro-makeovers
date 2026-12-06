@@ -173,6 +173,16 @@ from (values
 ) as v (item_key, product_id, size_product_ids, lb_per_unit)
 join public.basket_items i on i.key = v.item_key;
 
+-- Items Walmart doesn't carry, filled with the closest product it does, named so the member sees
+-- the swap after sending
+insert into public.basket_item_grocer_products (item_key, grocer, product_id, substitute)
+select v.item_key, 'walmart', v.product_id, v.substitute
+from (values
+  ('marinara', '658913073', 'Bertolli Organic Marinara Sauce, 24 oz'),
+  ('mozz_log', '15860346', 'BelGioioso Fresh Mozzarella Log, Pre-Sliced, 16 oz')
+) as v (item_key, product_id, substitute)
+join public.basket_items i on i.key = v.item_key;
+
 update public.basket_items set search_term = 'precooked pollo asado chicken' where key = 'pollo_asado';
 update public.basket_items set search_term = 'ribeye steak' where key = 'ribeye';
 update public.basket_items set search_term = 'flank steak' where key = 'flank';
