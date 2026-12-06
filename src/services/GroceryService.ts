@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm'
 import type {
   GroceryHandoff,
   GroceryHandoffOptions,
+  GroceryQuote,
   GroceryStoreSuggestion,
   SendBasketInput,
 } from '@/graphql/schema'
-import type { GrocerId, HandoffErrorCode } from '@/libs/grocery'
+import type { GrocerId, HandoffErrorCode, HandoffLine } from '@/libs/grocery'
 
 import { Grocer } from '@/graphql/schema'
 import { computeBasket, parseStoredBasket } from '@/libs/basket'
@@ -162,6 +163,54 @@ export class GroceryService {
     }
   }
 
+  // The same checks the browser's saved basket goes through, plus dropping recipes with no
+  // basket data, so the server decides what the basket buys
+  private async handoffLines(
+    input: SendBasketInput,
+    includeDrafts: boolean
+  ): Promise<HandoffLine[]> {
+    const catalog = await this.basketService.getCatalog({ includeDrafts })
+    const basket = parseStoredBasket(
+      JSON.stringify({
+        entries: input.entries,
+        neededStaples: input.neededStaples,
+        checked: input.checked,
+      }),
+      catalog
+    )
+    const { lines } = computeBasket(catalog, basket.entries, {
+      neededStaples: new Set(basket.neededStaples),
+    })
+    return toHandoffLines(lines, new Set(basket.checked))
+  }
+
+  // The basket at the store's own prices before sending, for grocers that report them (Kroger).
+  // Null for grocers that don't.
+  async quote(
+    input: SendBasketInput,
+    { includeDrafts = false }: { includeDrafts?: boolean } = {}
+  ): Promise<GroceryQuote | null> {
+    const adapter = getGrocerAdapter(FROM_GROCER[input.grocer])
+    if (!adapter?.quote) return null
+    const lines = await this.handoffLines(input, includeDrafts)
+    if (lines.length === 0) return { total: 0, unpricedCount: 0, unmatched: [] }
+    try {
+      const { total, unpricedCount, unmatched } = await adapter.quote({
+        lines,
+        ...(input.storeId ? { storeId: input.storeId } : {}),
+      })
+      return {
+        total,
+        unpricedCount,
+        unmatched: unmatched.map(({ key, name, display }) => ({ key, name, display })),
+      }
+    } catch (error) {
+      if (error instanceof HandoffError) throw new GroceryError(error.code, error.message)
+      logger.error('Store price check failed', { error: String(error) })
+      throw new GroceryError('GROCER_UNAVAILABLE', 'Could not check store prices right now.')
+    }
+  }
+
   // includeDrafts is for the owner, who can send a draft recipe's basket to test it
   async send(
     userId: string,
@@ -173,21 +222,7 @@ export class GroceryService {
     if (!adapter)
       throw new GroceryError('GROCER_UNAVAILABLE', 'That grocer is not available right now.')
 
-    // The same checks the browser's saved basket goes through, plus dropping recipes with no
-    // basket data, so the server decides what the basket buys
-    const catalog = await this.basketService.getCatalog({ includeDrafts })
-    const basket = parseStoredBasket(
-      JSON.stringify({
-        entries: input.entries,
-        neededStaples: input.neededStaples,
-        checked: input.checked,
-      }),
-      catalog
-    )
-    const { lines: basketLines } = computeBasket(catalog, basket.entries, {
-      neededStaples: new Set(basket.neededStaples),
-    })
-    const lines = toHandoffLines(basketLines, new Set(basket.checked))
+    const lines = await this.handoffLines(input, includeDrafts)
     if (lines.length === 0)
       throw new GroceryError('GROCER_NO_MATCHES', 'Your basket has nothing left to buy.')
 

@@ -125,6 +125,16 @@ export type GroceryHandoffOptions = {
   readonly signedIn: Scalars['Boolean']['output'];
 };
 
+/** The basket at the store's own prices before sending, for grocers that report them */
+export type GroceryQuote = {
+  readonly __typename?: 'GroceryQuote';
+  readonly total: Scalars['Float']['output'];
+  /** Items the store didn't find or is out of, which sending would leave out */
+  readonly unmatched: ReadonlyArray<HandoffLineResult>;
+  /** Items the store found but listed no price for */
+  readonly unpricedCount: Scalars['Int']['output'];
+};
+
 export type GroceryStore = {
   readonly __typename?: 'GroceryStore';
   readonly address: Scalars['String']['output'];
@@ -281,6 +291,7 @@ export type Query = {
   /** Every basket price item with its sizes, price source, and date, in save shape. Owner only. */
   readonly basketItems: Scalars['JSON']['output'];
   readonly groceryHandoffOptions: GroceryHandoffOptions;
+  readonly groceryQuote?: Maybe<GroceryQuote>;
   readonly groceryStores: GroceryStoreSuggestion;
   /** Liveness check */
   readonly health: Scalars['Boolean']['output'];
@@ -289,6 +300,11 @@ export type Query = {
   /** A saved recipe in import shape by slug, drafts included. Null for an unknown slug. Owner only. */
   readonly recipeForImport?: Maybe<RecipeForImport>;
   readonly user?: Maybe<User>;
+};
+
+
+export type QueryGroceryQuoteArgs = {
+  input: SendBasketInput;
 };
 
 
@@ -457,12 +473,19 @@ export type GroceryStoresQueryVariables = Exact<{
 
 export type GroceryStoresQuery = { readonly __typename?: 'Query', readonly groceryStores: { readonly __typename?: 'GroceryStoreSuggestion', readonly defaultGrocer?: Grocer | null, readonly krogerStores: ReadonlyArray<{ readonly __typename?: 'GroceryStore', readonly id: string, readonly name: string, readonly address: string }> } };
 
+export type GroceryQuoteQueryVariables = Exact<{
+  input: SendBasketInput;
+}>;
+
+
+export type GroceryQuoteQuery = { readonly __typename?: 'Query', readonly groceryQuote?: { readonly __typename?: 'GroceryQuote', readonly total: number, readonly unpricedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }> } | null };
+
 export type SendBasketToGrocerMutationVariables = Exact<{
   input: SendBasketInput;
 }>;
 
 
-export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }>, readonly substitutes: ReadonlyArray<{ readonly __typename?: 'HandoffSubstitute', readonly key: string, readonly name: string, readonly product: string }>, readonly storeTotal?: number | null, readonly unpricedCount: number } };
+export type SendBasketToGrocerMutation = { readonly __typename?: 'Mutation', readonly sendBasketToGrocer: { readonly __typename?: 'GroceryHandoff', readonly grocer: Grocer, readonly url: string, readonly matchedCount: number, readonly storeTotal?: number | null, readonly unpricedCount: number, readonly unmatched: ReadonlyArray<{ readonly __typename?: 'HandoffLineResult', readonly key: string, readonly name: string, readonly display: string }>, readonly substitutes: ReadonlyArray<{ readonly __typename?: 'HandoffSubstitute', readonly key: string, readonly name: string, readonly product: string }> } };
 
 export type ImportRecipeMutationVariables = Exact<{
   recipe: Scalars['JSON']['input'];
@@ -843,6 +866,46 @@ export function useGroceryStoresLazyQuery(baseOptions?: ApolloReactHooks.LazyQue
         }
 export type GroceryStoresQueryHookResult = ReturnType<typeof useGroceryStoresQuery>;
 export type GroceryStoresLazyQueryHookResult = ReturnType<typeof useGroceryStoresLazyQuery>;
+export const GroceryQuoteDocument = gql`
+    query GroceryQuote($input: SendBasketInput!) {
+  groceryQuote(input: $input) {
+    total
+    unpricedCount
+    unmatched {
+      key
+      name
+      display
+    }
+  }
+}
+    `;
+
+/**
+ * __useGroceryQuoteQuery__
+ *
+ * To run a query within a React component, call `useGroceryQuoteQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGroceryQuoteQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGroceryQuoteQuery({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useGroceryQuoteQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GroceryQuoteQuery, GroceryQuoteQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GroceryQuoteQuery, GroceryQuoteQueryVariables>(GroceryQuoteDocument, options);
+      }
+export function useGroceryQuoteLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GroceryQuoteQuery, GroceryQuoteQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GroceryQuoteQuery, GroceryQuoteQueryVariables>(GroceryQuoteDocument, options);
+        }
+export type GroceryQuoteQueryHookResult = ReturnType<typeof useGroceryQuoteQuery>;
+export type GroceryQuoteLazyQueryHookResult = ReturnType<typeof useGroceryQuoteLazyQuery>;
 export const SendBasketToGrocerDocument = gql`
     mutation SendBasketToGrocer($input: SendBasketInput!) {
   sendBasketToGrocer(input: $input) {

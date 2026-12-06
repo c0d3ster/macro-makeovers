@@ -2,6 +2,7 @@ import gql from 'graphql-tag'
 
 import {
   useGroceryHandoffOptionsQuery,
+  useGroceryQuoteLazyQuery,
   useGroceryStoresLazyQuery,
   useSendBasketToGrocerMutation,
 } from '@/graphql/generated/graphql'
@@ -41,6 +42,20 @@ export const GROCERY_STORES = gql`
   }
 `
 
+export const GROCERY_QUOTE = gql`
+  query GroceryQuote($input: SendBasketInput!) {
+    groceryQuote(input: $input) {
+      total
+      unpricedCount
+      unmatched {
+        key
+        name
+        display
+      }
+    }
+  }
+`
+
 export const SEND_BASKET_TO_GROCER = gql`
   mutation SendBasketToGrocer($input: SendBasketInput!) {
     sendBasketToGrocer(input: $input) {
@@ -66,4 +81,6 @@ export const SEND_BASKET_TO_GROCER = gql`
 // Hooks for the basket's grocer picker
 export const useGroceryHandoffOptions = () => useGroceryHandoffOptionsQuery()
 export const useGroceryStores = () => useGroceryStoresLazyQuery()
+// The store's own prices before sending, fetched fresh each time the review step opens
+export const useGroceryQuote = () => useGroceryQuoteLazyQuery({ fetchPolicy: 'network-only' })
 export const useSendBasketToGrocer = () => useSendBasketToGrocerMutation()
