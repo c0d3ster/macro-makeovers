@@ -70,19 +70,34 @@ const preferConventional = (
   return conventional.length > 0 ? conventional : products
 }
 
-// The most relevant product the store has in stock, preferring one whose size can be checked
-// against the line, and enough of it to cover the line. A product whose size can't be read buys
-// the fallback count. Undefined when nothing is in stock.
+// Only the top matches are weighed, so a cheaper but unrelated product further down can't win
+const CANDIDATES = 5
+
+const shelfPrice = ({ items }: KrogerProduct): number | undefined => {
+  const { regular, promo } = items?.[0]?.price ?? {}
+  if (promo && promo > 0) return promo
+  return regular && regular > 0 ? regular : undefined
+}
+
+// The cheapest way among the top in-stock matches to cover the line, comparing products whose
+// size can be read: 2 single lemons over a 4-lemon tray when the singles cost less. With no
+// readable size, the most relevant match at the fallback count. Undefined when nothing is in
+// stock.
 export const pickKrogerProduct = (
   line: HandoffLine,
   products: readonly KrogerProduct[],
   fallbackQuantity: number = line.packCount
 ): KrogerPick | undefined => {
-  const inStock = preferConventional(line, products.filter(krogerInStock))
-  for (const product of inStock) {
+  const inStock = preferConventional(line, products.filter(krogerInStock)).slice(0, CANDIDATES)
+  const sized = inStock.flatMap((product) => {
     const quantity = unitsCovering(line, product)
-    if (quantity !== undefined) return { product, quantity }
-  }
+    return quantity === undefined ? [] : [{ product, quantity }]
+  })
+  const cost = ({ product, quantity }: KrogerPick): number =>
+    (shelfPrice(product) ?? Number.POSITIVE_INFINITY) * quantity
+  // Stable on ties, so relevance breaks them
+  const [best] = [...sized].sort((a, b) => cost(a) - cost(b))
+  if (best) return best
   const [first] = inStock
   return first ? { product: first, quantity: fallbackQuantity } : undefined
 }
