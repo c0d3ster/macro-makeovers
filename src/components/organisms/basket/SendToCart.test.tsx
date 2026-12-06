@@ -260,7 +260,17 @@ describe('SendToCart', () => {
     renderSendToCart()
     continueToReview()
 
-    expect(screen.getByRole('button', { name: 'Connect your Kroger account' })).toBeEnabled()
+    const connect = screen.getByRole('link', { name: 'Connect your Kroger account' })
+
+    expect(connect).toHaveAttribute('href', '/api/grocery/kroger/connect')
+
+    connect.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(connect)
+
+    expect(JSON.parse(sessionStorage.getItem('mm_kroger_pending') ?? '{}')).toMatchObject({
+      zip: '45202',
+      store: { id: 's1' },
+    })
   })
 
   it("prices Kroger at the picked store and names what it doesn't have", () => {

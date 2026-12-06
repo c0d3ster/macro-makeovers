@@ -57,7 +57,7 @@ const unitsCovering = (line: HandoffLine, product: KrogerProduct): number | unde
   return Math.max(1, Math.ceil(need.quantity / size.quantity - 1e-9))
 }
 
-export type KrogerPick = { product: KrogerProduct; quantity: number }
+type KrogerPick = { product: KrogerProduct; quantity: number }
 
 const isOrganic = (text?: string): boolean => /\borganic\b/i.test(text ?? '')
 
