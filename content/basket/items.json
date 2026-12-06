@@ -2480,7 +2480,13 @@
     "price": 3.29,
     "section": "dairy",
     "priceSource": "S",
-    "isEstimate": true
+    "isEstimate": true,
+    "grocers": {
+      "walmart": {
+        "productId": "10295798",
+        "substitute": "Simply Potatoes Shredded Hash Browns (original), 20 oz"
+      }
+    }
   },
   {
     "pantry": false,
