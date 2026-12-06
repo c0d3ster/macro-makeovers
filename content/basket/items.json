@@ -883,48 +883,50 @@
   },
   {
     "key": "tomato_paste",
-    "name": "Tomato paste (Great Value)",
-    "pack": "6 oz can",
-    "packQuantity": 6,
+    "name": "Tomato paste tube (Amore)",
+    "pack": "4.5 oz tube",
+    "packQuantity": 4.5,
     "unit": "oz",
-    "price": 0.86,
+    "price": 3.48,
     "section": "pantry",
     "pantry": false,
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11",
+    "pricedOn": "2026-12-05",
+    "searchTerm": "tomato paste tube",
     "grocers": {
       "walmart": {
-        "productId": "10415519"
+        "productId": "558904937"
       }
     }
   },
   {
     "key": "broth",
-    "name": "Chicken broth (Great Value)",
+    "name": "Reduced sodium chicken broth (Great Value)",
     "pack": "14.5 fl oz can",
     "packQuantity": 14.5,
     "unit": "floz",
-    "price": 0.82,
+    "price": 0.87,
     "section": "pantry",
     "pantry": false,
     "perishable": false,
     "priceSource": "W",
     "isEstimate": false,
-    "pricedOn": "2026-11-11",
+    "pricedOn": "2026-12-05",
+    "searchTerm": "reduced sodium chicken broth",
     "sizes": [
       {
         "pack": "32 fl oz carton",
         "packQuantity": 32,
-        "price": 1.5
+        "price": 1.54
       }
     ],
     "grocers": {
       "walmart": {
-        "productId": "10314956",
+        "productId": "44391149",
         "sizeProductIds": {
-          "32 fl oz carton": "10899013"
+          "32 fl oz carton": "44391066"
         }
       }
     }
