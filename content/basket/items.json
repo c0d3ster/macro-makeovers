@@ -2210,7 +2210,13 @@
     "price": 5.49,
     "section": "pantry",
     "priceSource": "X",
-    "isEstimate": true
+    "isEstimate": true,
+    "grocers": {
+      "walmart": {
+        "productId": "658913073",
+        "substitute": "Bertolli Organic Marinara Sauce, 24 oz"
+      }
+    }
   },
   {
     "pantry": false,
@@ -2224,7 +2230,13 @@
     "price": 9.99,
     "section": "dairy",
     "priceSource": "S",
-    "isEstimate": true
+    "isEstimate": true,
+    "grocers": {
+      "walmart": {
+        "productId": "15860346",
+        "substitute": "BelGioioso Fresh Mozzarella Log, Pre-Sliced, 16 oz"
+      }
+    }
   },
   {
     "pantry": false,
