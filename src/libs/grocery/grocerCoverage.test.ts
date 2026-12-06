@@ -48,6 +48,24 @@ describe('grocerCart', () => {
     expect(grocerCart('walmart', lines, new Set(['tahini'])).missing).toEqual([])
   })
 
+  it("buys whole units of a grocer's own pack, like a whole tray for part of one", () => {
+    const thighs = {
+      key: 'thighs',
+      cost: 5.88,
+      quantity: 1.5,
+      item: item({
+        pack: 'per lb',
+        packQuantity: 1,
+        unit: 'lb',
+        price: 3.92,
+        grocers: { walmart: { productId: '1', packQuantity: 2.75 } },
+      }),
+    } as BasketLine
+
+    expect(grocerCart('walmart', [thighs], new Set()).subtotal).toBeCloseTo(10.78)
+    expect(grocerCart('kroger', [thighs], new Set()).subtotal).toBeCloseTo(5.88)
+  })
+
   it('misses nothing at a grocer that searches', () => {
     expect(grocerCart('kroger', lines, new Set()).missing).toEqual([])
   })

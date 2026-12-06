@@ -8,8 +8,9 @@ type GrocerChoiceProps = {
   info: GrocerInfo
   checked: boolean
   onSelect: () => void
-  // What the basket should cost there before fees
-  estimate: number
+  // What the basket should cost there before fees. Left out for grocers priced at the store in
+  // the next step (Kroger).
+  estimate?: number
   // Items still to buy that this grocer can't add to its cart
   missing: readonly string[]
 }
@@ -39,7 +40,13 @@ export const GrocerChoice = ({
       <span className='flex items-baseline justify-between gap-3'>
         <span className='font-medium text-text'>{name}</span>
         <span className='text-sm text-text tabular-nums'>
-          about <span className='font-semibold'>{formatMoney(estimate)}</span>
+          {estimate === undefined ? (
+            'priced at your store'
+          ) : (
+            <>
+              about <span className='font-semibold'>{formatMoney(estimate)}</span>
+            </>
+          )}
         </span>
       </span>
       <span className='text-sm text-text-muted'>{summary}</span>

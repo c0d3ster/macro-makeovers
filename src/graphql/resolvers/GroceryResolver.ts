@@ -7,6 +7,7 @@ import type { GroceryService } from '@/services'
 import {
   GroceryHandoff,
   GroceryHandoffOptions,
+  GroceryQuote,
   GroceryStoreSuggestion,
   SendBasketInput,
 } from '@/graphql/schema'
@@ -55,6 +56,20 @@ export class GroceryResolver {
     await requirePaidMember(ctx)
     try {
       return await this.groceryService.suggestStores(zip.trim())
+    } catch (error) {
+      throw toGraphQLError(error)
+    }
+  }
+
+  // Paid only, like the store search, since it spends Kroger's daily quota
+  @Query(() => GroceryQuote, { nullable: true })
+  async groceryQuote(
+    @Arg('input', () => SendBasketInput) input: SendBasketInput,
+    @Ctx() ctx: GraphQLContext
+  ): Promise<GroceryQuote | null> {
+    await requirePaidMember(ctx)
+    try {
+      return await this.groceryService.quote(input, { includeDrafts: await ctx.isOwner() })
     } catch (error) {
       throw toGraphQLError(error)
     }

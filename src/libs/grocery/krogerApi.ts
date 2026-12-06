@@ -128,11 +128,18 @@ type KrogerLocation = {
   }
 }
 
-type KrogerProduct = {
+export type KrogerProduct = {
   upc?: string
   description?: string
-  // Prices come back only when the search is filtered to a store. promo is 0 with no sale on.
-  items?: { price?: { regular?: number; promo?: number } }[]
+  // Prices, stock and fulfillment come back only when the search is filtered to a store. promo
+  // is 0 with no sale on. size reads like "4 ct", "16 oz" or "1 lb".
+  items?: {
+    price?: { regular?: number; promo?: number }
+    size?: string
+    soldBy?: string
+    inventory?: { stockLevel?: string }
+    fulfillment?: { curbside?: boolean }
+  }[]
 }
 
 // What the product costs at the store: the sale price when there is one. Items sold by weight
@@ -145,8 +152,10 @@ export const krogerShelfPrice = ({ items }: KrogerProduct): number | undefined =
 
 export type KrogerClient = {
   findStores: (zip: string) => Promise<GroceryStore[]>
-  // The first product a search finds at the store, if any
-  findProduct: (term: string, locationId: string) => Promise<KrogerProduct | undefined>
+  // What a search finds at the store, most relevant first
+  findProducts: (term: string, locationId: string) => Promise<KrogerProduct[]>
+  // One product by UPC, with its price at the store
+  productAt: (upc: string, locationId: string) => Promise<KrogerProduct | undefined>
   // The banner a store belongs to, like KROGER or RALPHS
   storeChain: (locationId: string) => Promise<string | undefined>
   addToCart: (
@@ -226,13 +235,20 @@ export const createKrogerClient = (
       })
       return (response?.data ?? []).flatMap(toStore)
     },
-    findProduct: async (term, locationId) => {
+    findProducts: async (term, locationId) => {
       const response = await appGet<{ data?: KrogerProduct[] }>('/v1/products', {
         'filter.term': term,
         'filter.locationId': locationId,
-        'filter.limit': '5',
+        'filter.limit': '10',
       })
-      return response?.data?.find(({ upc }) => Boolean(upc))
+      return (response?.data ?? []).filter(({ upc }) => Boolean(upc))
+    },
+    productAt: async (upc, locationId) => {
+      const response = await appGet<{ data?: KrogerProduct }>(
+        `/v1/products/${encodeURIComponent(upc)}`,
+        { 'filter.locationId': locationId }
+      )
+      return response?.data
     },
     storeChain: async (locationId) => {
       const response = await appGet<{ data?: KrogerLocation }>(

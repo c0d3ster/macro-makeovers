@@ -3,7 +3,7 @@
 import type { ReactElement } from 'react'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { GroceryHandoffOptionsQuery } from '@/graphql/generated/graphql'
 import type { BasketLine } from '@/libs/basket'
@@ -11,6 +11,7 @@ import type { GrocerId } from '@/libs/grocery'
 
 import {
   useGroceryHandoffOptions,
+  useGroceryQuote,
   useGroceryStores,
   useSendBasketToGrocer,
 } from '@/apiClients'
@@ -55,6 +56,50 @@ const TO_GROCER: Record<GrocerId, Grocer> = {
 }
 
 const KROGER_CONNECT_URL = '/api/grocery/kroger/connect'
+
+// Kroger sign-in leaves the page, so the picked zip and store wait here for the trip back
+const KROGER_PENDING_KEY = 'mm_kroger_pending'
+
+type KrogerReturn = {
+  status: 'connected' | 'failed'
+  zip?: string
+  store?: Store
+}
+
+const savePending = (pending: { zip: string; store?: Store }): void => {
+  try {
+    sessionStorage.setItem(KROGER_PENDING_KEY, JSON.stringify(pending))
+  } catch {
+    // Storage blocked: sign-in still works, the member just picks the store again
+  }
+}
+
+// What the Kroger callback put on the URL (?kroger=connected), with the zip and store saved
+// before leaving. Read once, then cleared so a reload doesn't reopen the picker.
+const readKrogerReturn = (): KrogerReturn | undefined => {
+  const params = new URLSearchParams(window.location.search)
+  const status = params.get('kroger')
+  if (status !== 'connected' && status !== 'failed') return undefined
+  params.delete('kroger')
+  const query = params.toString()
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  )
+  let pending: { zip?: string; store?: Store } = {}
+  try {
+    pending = JSON.parse(sessionStorage.getItem(KROGER_PENDING_KEY) ?? '{}') as typeof pending
+    sessionStorage.removeItem(KROGER_PENDING_KEY)
+  } catch {
+    // Nothing saved: the picker opens on the store step
+  }
+  return {
+    status,
+    ...(pending.zip ? { zip: pending.zip } : {}),
+    ...(pending.store?.id ? { store: pending.store } : {}),
+  }
+}
 
 const buttonStyles =
   'w-full cursor-pointer rounded-lg bg-primary px-4 py-3 font-medium text-on-primary transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
@@ -188,11 +233,14 @@ const StepIndicator = ({ step }: { step: Step }): ReactElement => {
 type PickerProps = {
   options: Options
   lines: readonly BasketLine[]
+  // Back from Kroger sign-in: pick up where the member left off
+  krogerReturn?: KrogerReturn
 }
 
-const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
+const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactElement => {
   const { entries, neededStaples, checked } = useBasket()
   const [findStores, storesQuery] = useGroceryStores()
+  const [fetchQuote, quoteQuery] = useGroceryQuote()
   const [sendBasket, sendState] = useSendBasketToGrocer()
 
   const available = options.grocers.map(({ grocer }) => TO_ID[grocer])
@@ -208,13 +256,17 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
       ? TO_ID[options.defaultGrocer]
       : undefined
 
-  const [chosen, setChosen] = useState<GrocerId | undefined>(undefined)
-  const [zip, setZip] = useState(remembered?.zip ?? '')
-  const [storeId, setStoreId] = useState<string | undefined>(undefined)
-  const [step, setStep] = useState<Step>('store')
+  const [chosen, setChosen] = useState<GrocerId | undefined>(
+    krogerReturn ? 'kroger' : undefined
+  )
+  const [zip, setZip] = useState(krogerReturn?.zip ?? remembered?.zip ?? '')
+  const [storeId, setStoreId] = useState<string | undefined>(krogerReturn?.store?.id)
+  const [step, setStep] = useState<Step>(krogerReturn?.store ? 'review' : 'store')
   const [handoff, setHandoff] = useState<Handoff | undefined>(undefined)
   const [failure, setFailure] = useState<{ code?: string; message: string } | undefined>(
-    undefined
+    krogerReturn?.status === 'failed'
+      ? { message: "Kroger sign-in didn't finish. Try connecting again." }
+      : undefined
   )
 
   // The member's own pick wins, then what their zip suggests, then their last grocer
@@ -223,9 +275,11 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
 
   const krogerStores: readonly Store[] =
     suggestion?.krogerStores ??
-    (rememberedId === 'kroger' && remembered?.storeId
-      ? [{ id: remembered.storeId, name: remembered.storeName ?? 'Your store', address: '' }]
-      : [])
+    (krogerReturn?.store
+      ? [krogerReturn.store]
+      : rememberedId === 'kroger' && remembered?.storeId
+        ? [{ id: remembered.storeId, name: remembered.storeName ?? 'Your store', address: '' }]
+        : [])
   const selectedStore = krogerStores.find(({ id }) => id === storeId) ?? krogerStores[0]
   const krogerConnected = options.grocers.some(
     ({ grocer: id, connected }) => TO_ID[id] === 'kroger' && connected
@@ -242,6 +296,40 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
   const cart = grocer ? carts[grocer] : undefined
   const missing = cart?.missing ?? []
 
+  const basketInput = (target: GrocerId) => {
+    const store = target === 'kroger' ? selectedStore : undefined
+    return {
+      grocer: TO_GROCER[target],
+      entries: entries.map(({ slug, build, servings }) => ({
+        slug,
+        ...(build ? { build } : {}),
+        servings,
+      })),
+      neededStaples: [...neededStaples],
+      checked: [...checked],
+      ...(store ? { storeId: store.id, storeName: store.name } : {}),
+      ...(isZip(zip) ? { zip } : {}),
+    }
+  }
+
+  // Kroger prices the basket at the picked store before sending: what it found, what it costs
+  // there, and what it's out of
+  const quoteStoreId = step === 'review' && grocer === 'kroger' ? selectedStore?.id : undefined
+  const checkedKey = [...checked].sort().join(',')
+  useEffect(() => {
+    if (!quoteStoreId) return
+    void fetchQuote({ variables: { input: basketInput('kroger') } })
+    // The quote follows the store and what's checked off, not each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteStoreId, checkedKey])
+  const quote = quoteStoreId ? quoteQuery.data?.groceryQuote : undefined
+  const notAtStore = quote?.unmatched ?? []
+
+  const connectKroger = (): void => {
+    savePending({ zip, ...(selectedStore ? { store: selectedStore } : {}) })
+    window.location.assign(KROGER_CONNECT_URL)
+  }
+
   const lookUp = (): void => {
     if (!isZip(zip)) return
     setStoreId(undefined)
@@ -252,24 +340,8 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
     if (!grocer) return
     setFailure(undefined)
     setHandoff(undefined)
-    const store = grocer === 'kroger' ? selectedStore : undefined
     try {
-      const result = await sendBasket({
-        variables: {
-          input: {
-            grocer: TO_GROCER[grocer],
-            entries: entries.map(({ slug, build, servings }) => ({
-              slug,
-              ...(build ? { build } : {}),
-              servings,
-            })),
-            neededStaples: [...neededStaples],
-            checked: [...checked],
-            ...(store ? { storeId: store.id, storeName: store.name } : {}),
-            ...(isZip(zip) ? { zip } : {}),
-          },
-        },
-      })
+      const result = await sendBasket({ variables: { input: basketInput(grocer) } })
       const sent = result.data?.sendBasketToGrocer
       if (sent) {
         setHandoff({ ...sent, grocer: TO_ID[sent.grocer] })
@@ -358,7 +430,7 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
               info={GROCERS[id]}
               checked={grocer === id}
               onSelect={() => setChosen(id)}
-              estimate={carts[id]?.subtotal ?? 0}
+              {...(id === 'kroger' ? {} : { estimate: carts[id]?.subtotal ?? 0 })}
               missing={(carts[id]?.missing ?? []).map(({ item }) => item.name)}
             />
           ))}
@@ -407,12 +479,50 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
               {info.name}
               {grocer === 'kroger' && selectedStore ? `, ${selectedStore.name}` : ''}
             </p>
-            <p className='text-sm text-text-muted'>
-              {toBuy.length === 1 ? '1 item' : `${toBuy.length} items`}, about{' '}
-              <span className='font-semibold text-text'>{formatMoney(cart.subtotal)}</span>
-              {checked.size > 0 && ', leaving out what you checked off'}
-            </p>
+            {grocer === 'kroger' ? (
+              <p role='status' className='text-sm text-text-muted'>
+                {quoteQuery.loading || !quote ? (
+                  quoteQuery.error ? (
+                    readError(quoteQuery.error).message
+                  ) : (
+                    'Checking prices at your store…'
+                  )
+                ) : (
+                  <>
+                    {toBuy.length === 1 ? '1 item' : `${toBuy.length} items`}, about{' '}
+                    <span className='font-semibold text-text'>{formatMoney(quote.total)}</span>{' '}
+                    at this store&apos;s prices
+                    {quote.unpricedCount > 0 &&
+                      `, not counting ${quote.unpricedCount === 1 ? '1 item' : `${quote.unpricedCount} items`} it lists no price for`}
+                    {checked.size > 0 && ', leaving out what you checked off'}
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className='text-sm text-text-muted'>
+                {toBuy.length === 1 ? '1 item' : `${toBuy.length} items`}, about{' '}
+                <span className='font-semibold text-text'>{formatMoney(cart.subtotal)}</span>
+                {checked.size > 0 && ', leaving out what you checked off'}
+              </p>
+            )}
           </div>
+
+          {notAtStore.length > 0 && (
+            <p role='alert' className='text-sm text-text'>
+              This store doesn&apos;t have {notAtStore.map(({ name }) => name).join(', ')} right
+              now. Sending leaves {notAtStore.length === 1 ? 'it' : 'them'} out, so check{' '}
+              {notAtStore.length === 1 ? 'it' : 'them'} off if you&apos;ll get{' '}
+              {notAtStore.length === 1 ? 'it' : 'them'} elsewhere, or pick another store.
+            </p>
+          )}
+
+          {grocer === 'kroger' && selectedStore && (
+            <p className='text-xs text-text-muted'>
+              Kroger adds these to your account&apos;s cart. Set your store to{' '}
+              {selectedStore.name} on Kroger&apos;s site before checkout so the prices and pickup
+              match.
+            </p>
+          )}
 
           {swaps.length > 0 && (
             <div>
@@ -437,7 +547,10 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
               so nothing gets left out of your cart.
             </p>
           )}
-          <SmallOrderNote grocer={grocer} subtotal={cart.subtotal} />
+          <SmallOrderNote
+            grocer={grocer}
+            subtotal={grocer === 'kroger' ? (quote?.total ?? 0) : cart.subtotal}
+          />
 
           {options.disclosure && <p className='text-xs text-text-muted'>{options.disclosure}</p>}
           <p className='text-xs text-text-muted'>{ESTIMATE_NOTE}</p>
@@ -445,10 +558,14 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
           {failure && (
             <div role='alert' className='flex flex-col gap-1 text-sm'>
               <p className='font-medium text-text'>{failure.message}</p>
-              {failure.code === 'GROCER_AUTH_REQUIRED' ? (
-                <a href={KROGER_CONNECT_URL} className='font-medium text-primary hover:underline'>
+              {failure.code === 'GROCER_AUTH_REQUIRED' || krogerReturn?.status === 'failed' ? (
+                <button
+                  type='button'
+                  onClick={connectKroger}
+                  className='cursor-pointer text-left font-medium text-primary hover:underline'
+                >
                   Connect Kroger again
-                </a>
+                </button>
               ) : (
                 <p className='text-text-muted'>
                   You can still copy the shopping list above and shop it yourself.
@@ -469,9 +586,9 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
               Back
             </button>
             {grocer === 'kroger' && !krogerConnected ? (
-              <a href={KROGER_CONNECT_URL} className={`${buttonStyles} flex-1 text-center`}>
+              <button type='button' onClick={connectKroger} className={`${buttonStyles} flex-1`}>
                 Connect your Kroger account
-              </a>
+              </button>
             ) : (
               <button
                 type='button'
@@ -511,7 +628,16 @@ const GrocerPicker = ({ options, lines }: PickerProps): ReactElement => {
 export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactElement => {
   const { data } = useGroceryHandoffOptions()
   const [isOpen, setIsOpen] = useState(false)
+  const [krogerReturn, setKrogerReturn] = useState<KrogerReturn | undefined>(undefined)
   const options = data?.groceryHandoffOptions
+
+  // Back from Kroger sign-in: reopen the picker where the member left it
+  useEffect(() => {
+    const back = readKrogerReturn()
+    if (!back) return
+    setKrogerReturn(back)
+    setIsOpen(true)
+  }, [])
 
   if (!options?.enabled) return <Placeholder />
 
@@ -546,7 +672,11 @@ export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactEl
       )}
       {isOpen &&
         (options.hasPaidAccess ? (
-          <GrocerPicker options={options} lines={lines} />
+          <GrocerPicker
+            options={options}
+            lines={lines}
+            {...(krogerReturn ? { krogerReturn } : {})}
+          />
         ) : (
           <UpgradePrompt signedIn={options.signedIn} />
         ))}

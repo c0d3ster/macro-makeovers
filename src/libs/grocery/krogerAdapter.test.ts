@@ -112,7 +112,7 @@ describe('createKrogerAdapter', () => {
       storeId: 's',
     })
 
-    const searches = calls.filter(({ url }) => url.includes('/v1/products'))
+    const searches = calls.filter(({ url }) => new URL(url).pathname === '/v1/products')
 
     expect(searches.map(({ url }) => new URL(url).searchParams.get('filter.term'))).toEqual([
       'large brown eggs',
@@ -142,6 +142,25 @@ describe('createKrogerAdapter', () => {
     })
 
     expect(result.storePrices).toEqual({ total: 8.5, unpricedCount: 1 })
+  })
+
+  it('quotes store prices without a Kroger sign-in or a cart write', async () => {
+    const { adapter, calls } = setup(
+      {
+        products: { 'eggs term': '1', 'milk term': '2' },
+        prices: { 'eggs term': { regular: 2.5, promo: 0 }, 'milk term': { regular: 4, promo: 0 } },
+      },
+      { connected: false }
+    )
+
+    const quote = await adapter.quote?.({
+      lines: [testLine('eggs', { packCount: 2 }), testLine('milk'), testLine('tahini')],
+      storeId: 's',
+    })
+
+    expect(quote?.total).toBe(9)
+    expect(quote?.unmatched.map(({ key }) => key)).toEqual(['tahini'])
+    expect(calls.some(({ url }) => url.endsWith('/v1/cart/add'))).toBe(false)
   })
 
   it('gets the app token once and reuses it', async () => {

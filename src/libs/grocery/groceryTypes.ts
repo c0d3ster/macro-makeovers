@@ -89,9 +89,20 @@ export class HandoffError extends Error {
 
 // One adapter per grocer. Adding a grocer means adding an adapter and its item mapping, with no
 // change to the basket or the picker (PRD 02 phase 4 requirement 7).
+// What the basket would cost at the member's store before sending, from grocers that report
+// their own prices (Kroger)
+export type GrocerQuote = {
+  total: number
+  // Lines the store found but listed no price for, left out of the total
+  unpricedCount: number
+  // Lines the store didn't find, which sending would leave out
+  unmatched: HandoffLine[]
+}
+
 export type GrocerAdapter = {
   id: GrocerId
   handoff: (request: HandoffRequest) => Promise<HandoffResult>
+  quote?: (request: HandoffRequest) => Promise<GrocerQuote>
   // Stores near a zip code, for grocers where the member picks one
   findStores?: (zip: string) => Promise<GroceryStore[]>
 }
