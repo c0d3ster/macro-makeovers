@@ -238,7 +238,7 @@ type PickerProps = {
 }
 
 const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactElement => {
-  const { entries, neededStaples, checked } = useBasket()
+  const { entries, neededStaples, checked, toggleChecked } = useBasket()
   const [findStores, storesQuery] = useGroceryStores()
   const [fetchQuote, quoteQuery] = useGroceryQuote()
   const [sendBasket, sendState] = useSendBasketToGrocer()
@@ -359,6 +359,9 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
   // off (bought elsewhere) or picks another grocer
   const canSend = hasStore && missing.length === 0
   const toBuy = lines.filter(({ key }) => !checked.has(key))
+  // Checked off on the list, so not sent. Named here, since a check from an earlier trip stays
+  // on and would otherwise drop an item without a word.
+  const leftOut = lines.filter(({ key }) => checked.has(key))
   // Items the grocer fills with a different product, known before sending
   const swaps = grocer
     ? toBuy.flatMap(({ key, item }) => {
@@ -494,7 +497,7 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
                     at this store&apos;s prices
                     {quote.unpricedCount > 0 &&
                       `, not counting ${quote.unpricedCount === 1 ? '1 item' : `${quote.unpricedCount} items`} it lists no price for`}
-                    {checked.size > 0 && ', leaving out what you checked off'}
+                    {leftOut.length > 0 && ', leaving out what you checked off'}
                   </>
                 )}
               </p>
@@ -502,10 +505,33 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
               <p className='text-sm text-text-muted'>
                 {toBuy.length === 1 ? '1 item' : `${toBuy.length} items`}, about{' '}
                 <span className='font-semibold text-text'>{formatMoney(cart.subtotal)}</span>
-                {checked.size > 0 && ', leaving out what you checked off'}
+                {leftOut.length > 0 && ', leaving out what you checked off'}
               </p>
             )}
           </div>
+
+          {leftOut.length > 0 && (
+            <div role='alert' className='rounded-lg border border-border p-3'>
+              <p className='text-sm font-medium text-text'>
+                Not sending {leftOut.length === 1 ? 'this item' : `these ${leftOut.length} items`},
+                checked off on your list:
+              </p>
+              <ul className='mt-2 grid gap-1'>
+                {leftOut.map(({ key, item }) => (
+                  <li key={key} className='flex items-center justify-between gap-3 text-sm'>
+                    <span className='text-text'>{item.name}</span>
+                    <button
+                      type='button'
+                      onClick={() => toggleChecked(key)}
+                      className='min-h-11 cursor-pointer font-medium text-primary hover:underline'
+                    >
+                      Send it too
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {notAtStore.length > 0 && (
             <p role='alert' className='text-sm text-text'>

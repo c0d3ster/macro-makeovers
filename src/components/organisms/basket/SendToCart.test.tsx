@@ -108,6 +108,26 @@ describe('SendToCart', () => {
     expect(screen.getByText(/Add about \$15\.00 more/)).toBeInTheDocument()
   })
 
+  it('names what a check left on from an earlier trip leaves out, and sends it on request', () => {
+    localStorage.setItem(
+      BASKET_STORAGE_KEY,
+      JSON.stringify({ entries: [{ slug: 'spicy-turkey-chili' }], checked: ['turkey'] })
+    )
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    renderSendToCart([line('eggs', 12, '1'), line('turkey', 6, '2')])
+    continueToReview()
+
+    expect(screen.getByText(/Not sending this item/)).toBeInTheDocument()
+    expect(screen.getByText('turkey name')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send it too' }))
+
+    expect(screen.queryByText(/Not sending/)).not.toBeInTheDocument()
+  })
+
   it("flags Kroger's small-order fee too", () => {
     mocks.options = options({
       remembered: { grocer: Grocer.Kroger, storeId: 's1', storeName: 'Kroger', zip: '45202' },
