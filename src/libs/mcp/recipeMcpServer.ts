@@ -183,7 +183,7 @@ export const createRecipeMcpServer = (caller: McpCaller): McpServer => {
     'import_recipe',
     {
       description:
-        "Saves a recipe. A new slug is created as a draft. An existing slug comes back as status conflict with the changes, and is only replaced when overwrite is true. An overwrite keeps the recipe's published status. Run validate_recipe first and show the person the result before saving.",
+        "Saves a recipe. A new slug is created as a draft. An existing slug comes back as status conflict with the changes, and is only replaced when overwrite is true. An overwrite keeps the recipe's published status. Run validate_recipe first and show the person the result before saving. Before saving, also confirm the Walmart mapping of every item the recipe buys, the same way save_basket_items describes, and fix any that point at the wrong product or are out of stock, so Send to cart works the day the recipe is published.",
       inputSchema: {
         recipe: recipeArgument,
         overwrite: z
@@ -211,7 +211,7 @@ export const createRecipeMcpServer = (caller: McpCaller): McpServer => {
     'save_basket_items',
     {
       description:
-        "Adds or replaces basket price items by key, sizes included. Use the lowest price found across stores and set isEstimate when it was looked up rather than seen on a shelf or receipt. Ask the person for the shelf price when they have the product in hand. Every new item needs a Walmart mapping before it's saved: search walmart.com for the product's walmart.com/ip page and use the number at the end of its URL as the productId, and when Walmart doesn't carry the exact product, map the closest one and name it in substitute. The result lists every recipe and build whose cost per serving moves. Run it with dryRun true first and show the person the result. Items have to exist before a recipe's basketLines can name them.",
+        "Adds or replaces basket price items by key, sizes included. Use the lowest price found across stores and set isEstimate when it was looked up rather than seen on a shelf or receipt. Ask the person for the shelf price when they have the product in hand. Every new item needs a Walmart mapping before it's saved: search walmart.com for the product's walmart.com/ip page and use the number at the end of its URL as the productId, and when Walmart doesn't carry the exact product, map the closest one and name it in substitute. Then open that page (in a browser if a plain fetch is blocked) and confirm the product, its pack size and that it's in stock, setting packQuantity when its pack holds a different amount than the item's pack. Don't save a mapping you couldn't confirm: tell the person which item still needs checking. The result lists every recipe and build whose cost per serving moves. Run it with dryRun true first and show the person the result. Items have to exist before a recipe's basketLines can name them.",
       inputSchema: {
         items: z
           .array(basketItemSchema)
