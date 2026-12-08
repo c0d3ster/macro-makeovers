@@ -182,6 +182,61 @@ const cheapestPurchase = (sizes: PackSize[], quantity: number): Purchase => {
 const sum = (values: number[]): number =>
   values.reduce((total, value) => total + value, 0)
 
+// Pack sizes of an item priced by weight, like a family pack of about 3 lb, as pounds and price
+const weightPacksOf = (item: BasketItem): PackSize[] =>
+  (item.sizes ?? [])
+    .filter(({ packQuantity, price }) => packQuantity > 0 && price > 0)
+    .sort((a, b) => b.packQuantity - a.packQuantity)
+
+type WeighedPurchase = Purchase & { pounds: number }
+
+// What a weight-priced item costs: loose pounds at the per lb price, or whole bigger packs (a
+// family pack) when they come out cheaper, with any rest bought loose. A family pack can leave
+// some over, which is fine when it still costs less than buying loose.
+const weighedPurchase = (item: BasketItem, quantity: number): WeighedPurchase => {
+  const needed = quantity / item.packQuantity
+  const loose = (pounds: number): WeighedPurchase => ({
+    cost: pounds * item.price,
+    purchases: [],
+    pounds,
+  })
+  const tryPacks = (sizes: PackSize[], pounds: number): WeighedPurchase => {
+    const [largest, ...rest] = sizes
+    if (!largest) return loose(pounds)
+    const options = Array.from(
+      { length: Math.ceil(pounds / largest.packQuantity - 1e-9) + 1 },
+      (_, count): WeighedPurchase => {
+        const others = tryPacks(rest, Math.max(0, pounds - count * largest.packQuantity))
+        return {
+          cost: count * largest.price + others.cost,
+          purchases: [
+            ...(count > 0 ? [{ size: largest, count }] : []),
+            ...others.purchases,
+          ],
+          pounds: count * largest.packQuantity + others.pounds,
+        }
+      }
+    )
+    return options.reduce((best, option) =>
+      option.cost < best.cost - 1e-9 ? option : best
+    )
+  }
+  return tryPacks(weightPacksOf(item), needed)
+}
+
+// A recipe's share of a weight-priced item: the per lb price, or a bigger pack's lower per lb
+// price when the recipe alone uses at least that pack's weight
+const proratedByWeight = (item: BasketItem, quantity: number): number => {
+  const pounds = quantity / item.packQuantity
+  const rates = [
+    item.price,
+    ...weightPacksOf(item)
+      .filter(({ packQuantity }) => pounds >= packQuantity - 1e-9)
+      .map(unitPrice),
+  ]
+  return pounds * Math.min(...rates)
+}
+
 // Pools every entry's ingredients, then rounds each item up to whole packs once. Buying recipes
 // together costs less than buying each alone because the rounding happens once per item.
 export const computeBasket = (
@@ -218,17 +273,17 @@ export const computeBasket = (
     if (!item) return []
     const quantity = sum(usedBy.map((use) => use.quantity))
     if (isPricedByWeight(item)) {
-      const weight = quantity / item.packQuantity
+      const { cost, purchases, pounds } = weighedPurchase(item, quantity)
       return [
         {
           key,
           item,
           quantity,
-          packs: weight,
-          purchases: [],
-          cost: weight * item.price,
-          proratedCost: weight * item.price,
-          leftoverQuantity: 0,
+          packs: pounds,
+          purchases,
+          cost,
+          proratedCost: sum(usedBy.map((use) => proratedByWeight(item, use.quantity))),
+          leftoverQuantity: Math.max(0, pounds * item.packQuantity - quantity),
           usedBy,
         },
       ]
@@ -557,7 +612,14 @@ export const describePurchase = ({
   purchases,
   quantity,
 }: BasketLine): string => {
-  if (isPricedByWeight(item)) return `${roundQuantity(quantity)} lb`
+  if (isPricedByWeight(item)) {
+    const packed = purchases.map(({ size, count }) => `${count} × ${size.pack}`)
+    const packedPounds = sum(purchases.map(({ size, count }) => size.packQuantity * count))
+    const loosePounds = packs - packedPounds
+    return packed.length === 0
+      ? `${roundQuantity(quantity)} lb`
+      : [...packed, ...(loosePounds > 1e-6 ? [`${roundQuantity(loosePounds)} lb`] : [])].join(' + ')
+  }
   if (item.pack.startsWith('each')) return String(packs)
   return purchases
     .map(({ size, count }) => `${count} × ${size.pack}`)
