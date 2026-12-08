@@ -201,7 +201,7 @@ export const createRecipeMcpServer = (caller: McpCaller): McpServer => {
     'list_basket_items',
     {
       description:
-        "Returns the basket price book: every item a recipe's basketLines can name, with its key, pack, unit, price, sizes, price source, and date. Call it before writing basketLines, reuse an existing key when the product is the same, and write each line in that item's unit.",
+        "Returns the basket price book: every item a recipe's basketLines can name, with its key, pack, unit, price, sizes, price source, and date. Call it before writing basketLines, reuse an existing key when the product is the same, and write each line in that item's unit. When a recipe needs a product the book doesn't have, add it with save_basket_items instead of borrowing a similar item's key, since a stand-in prices and shops the wrong thing.",
       annotations: { readOnlyHint: true },
     },
     async () => runOperation(caller, BASKET_ITEMS, 'basketItems')
@@ -211,7 +211,7 @@ export const createRecipeMcpServer = (caller: McpCaller): McpServer => {
     'save_basket_items',
     {
       description:
-        "Adds or replaces basket price items by key, sizes included. Use the lowest price found across stores and set isEstimate when it was looked up rather than seen on a shelf or receipt. The result lists every recipe and build whose cost per serving moves. Run it with dryRun true first and show the person the result. Items have to exist before a recipe's basketLines can name them.",
+        "Adds or replaces basket price items by key, sizes included. Use the lowest price found across stores and set isEstimate when it was looked up rather than seen on a shelf or receipt. Ask the person for the shelf price when they have the product in hand. Every new item needs a Walmart mapping before it's saved: search walmart.com for the product's walmart.com/ip page and use the number at the end of its URL as the productId, and when Walmart doesn't carry the exact product, map the closest one and name it in substitute. The result lists every recipe and build whose cost per serving moves. Run it with dryRun true first and show the person the result. Items have to exist before a recipe's basketLines can name them.",
       inputSchema: {
         items: z
           .array(basketItemSchema)
