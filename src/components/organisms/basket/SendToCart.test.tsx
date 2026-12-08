@@ -152,7 +152,7 @@ describe('SendToCart', () => {
     expect(screen.queryByText(/adds a \$6\.99 fee/)).not.toBeInTheDocument()
   })
 
-  it("won't send Walmart a short cart, and names what it can't add", () => {
+  it("sends Walmart what it can, and names what it can't add", () => {
     mocks.options = options({
       grocers: [{ grocer: Grocer.Walmart, connected: true }],
       defaultGrocer: Grocer.Walmart,
@@ -165,8 +165,8 @@ describe('SendToCart', () => {
 
     continueToReview()
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/Check it off in the list above/)
-    expect(screen.getByRole('button', { name: 'Send to my Walmart cart' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/Sending leaves it out/)
+    expect(screen.getByRole('button', { name: 'Send to my Walmart cart' })).toBeEnabled()
   })
 
   it('preselects nothing before the zip search when Kroger is offered', () => {

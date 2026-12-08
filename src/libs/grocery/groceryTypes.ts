@@ -74,8 +74,6 @@ export type HandoffErrorCode =
   | 'GROCER_UNAVAILABLE'
   // Nothing in the basket matched at this grocer
   | 'GROCER_NO_MATCHES'
-  // The grocer can't take some items, so it would leave them out of the cart
-  | 'GROCER_MISSING_ITEMS'
 
 export class HandoffError extends Error {
   constructor(
