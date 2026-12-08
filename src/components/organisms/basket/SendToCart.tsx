@@ -355,9 +355,9 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
   const sendLabel = sendState.loading ? 'Sending…' : info?.sendLabel
   // Step one is done once there's a grocer, and a pickup store for Kroger
   const hasStore = Boolean(grocer) && (grocer !== 'kroger' || Boolean(selectedStore))
-  // A grocer that can't add every item is never sent a short cart: the member checks those items
-  // off (bought elsewhere) or picks another grocer
-  const canSend = hasStore && missing.length === 0
+  // Items the grocer can't add never block sending: the rest go to the cart, and these are named
+  // here and again in the summary so the member can add them themselves
+  const canSend = hasStore
   const toBuy = lines.filter(({ key }) => !checked.has(key))
   // Checked off on the list, so not sent. Named here, since a check from an earlier trip stays
   // on and would otherwise drop an item without a word.
@@ -567,10 +567,10 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
 
           {missing.length > 0 && (
             <p role='alert' className='text-sm text-text'>
-              {info.name} can&apos;t add {missing.map(({ item }) => item.name).join(', ')}. Check{' '}
-              {missing.length === 1 ? 'it' : 'them'} off in the list above if you&apos;ll get{' '}
-              {missing.length === 1 ? 'it' : 'them'} elsewhere, or go back and pick another store,
-              so nothing gets left out of your cart.
+              {info.name} can&apos;t add {missing.map(({ item }) => item.name).join(', ')}. Sending
+              leaves {missing.length === 1 ? 'it' : 'them'} out, and the summary lists{' '}
+              {missing.length === 1 ? 'it' : 'them'} so you can add{' '}
+              {missing.length === 1 ? 'it' : 'them'} yourself.
             </p>
           )}
           <SmallOrderNote

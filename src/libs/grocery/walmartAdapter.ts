@@ -35,20 +35,18 @@ const toItemsParam = (entries: CartEntry[]): string => {
 }
 
 // Walmart's add-to-cart service: a plain link that fills a Walmart cart, with no sign-in on our
-// side. It needs a Walmart product id per line, from the price book. A basket with any line that
-// has none is refused rather than sent short, since the picker already lists those lines.
+// side. It needs a Walmart product id per line, from the price book. Lines without one go back as
+// unmatched so the summary lists them for the member to add, and the rest are still sent.
 // Still to test before launch: that the link with storeId fills the grocery cart, not a
 // ship-to-home one (docs/grocery-services.md, open question 1).
 export const createWalmartAdapter = ({ affiliateLink }: WalmartConfig = {}): GrocerAdapter => {
   const handoff = async ({ lines, storeId }: HandoffRequest): Promise<HandoffResult> => {
-    const missing = lines.filter(({ products }) => !products?.walmart?.productId)
-    if (missing.length > 0)
-      throw new HandoffError(
-        'GROCER_MISSING_ITEMS',
-        `Walmart can't add ${missing.map(({ name }) => name).join(', ')}. Check them off if you'll get them elsewhere, or pick another store.`
-      )
+    const matched = lines.filter(({ products }) => products?.walmart?.productId)
+    const unmatched = lines.filter(({ products }) => !products?.walmart?.productId)
+    if (matched.length === 0)
+      throw new HandoffError('GROCER_NO_MATCHES', "Walmart can't add any of these items.")
 
-    const entries = lines.flatMap((line) => {
+    const entries = matched.flatMap((line) => {
       const product = line.products?.walmart
       return product?.productId ? cartEntriesFor(line, product, product.productId) : []
     })
@@ -59,15 +57,15 @@ export const createWalmartAdapter = ({ affiliateLink }: WalmartConfig = {}): Gro
       ? `${affiliateLink}${affiliateLink.includes('?') ? '&' : '?'}u=${encodeURIComponent(cartUrl)}`
       : cartUrl
 
-    const substitutes = lines.flatMap((line) => {
+    const substitutes = matched.flatMap((line) => {
       const product = line.products?.walmart?.substitute
       return product ? [{ line, product }] : []
     })
     return {
       grocer: 'walmart',
       url,
-      matched: lines,
-      unmatched: [],
+      matched,
+      unmatched,
       ...(substitutes.length > 0 ? { substitutes } : {}),
     }
   }

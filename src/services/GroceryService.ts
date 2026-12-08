@@ -262,12 +262,7 @@ export class GroceryService {
         outcome: 'failed',
         errorCode: code,
         itemCount: lines.length,
-        unmatchedCount:
-          code === 'GROCER_NO_MATCHES'
-            ? lines.length
-            : code === 'GROCER_MISSING_ITEMS'
-              ? lines.filter(({ products }) => !products?.[grocer]?.productId).length
-              : 0,
+        unmatchedCount: code === 'GROCER_NO_MATCHES' ? lines.length : 0,
       })
       if (error instanceof HandoffError) throw new GroceryError(error.code, error.message)
       logger.error('Cart handoff failed', { grocer, error: String(error) })

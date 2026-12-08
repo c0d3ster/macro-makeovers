@@ -84,13 +84,20 @@ describe('createWalmartAdapter', () => {
     ])
   })
 
-  it('refuses a basket with a line Walmart has no id for, naming it', async () => {
-    const send = createWalmartAdapter().handoff({
+  it('sends what it can and returns lines Walmart has no id for as unmatched', async () => {
+    const result = await createWalmartAdapter().handoff({
       lines: [walmartLine('eggs'), testLine('cilantro')],
     })
 
-    await expect(send).rejects.toMatchObject({ code: 'GROCER_MISSING_ITEMS' })
-    await expect(send).rejects.toThrow(/cilantro name/)
+    expect(new URL(result.url).searchParams.get('items')).toBe('111_1')
+    expect(result.matched.map(({ key }) => key)).toEqual(['eggs'])
+    expect(result.unmatched.map(({ key }) => key)).toEqual(['cilantro'])
+  })
+
+  it('refuses a basket with nothing Walmart can add', async () => {
+    const send = createWalmartAdapter().handoff({ lines: [testLine('cilantro')] })
+
+    await expect(send).rejects.toMatchObject({ code: 'GROCER_NO_MATCHES' })
   })
 
   it('wraps the link in the affiliate link when one is set', async () => {
