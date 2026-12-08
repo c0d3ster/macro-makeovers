@@ -388,3 +388,62 @@ describe('shopping list', () => {
     expect(text).not.toContain('Pasta (Great Value)')
   })
 })
+
+describe('family packs', () => {
+  // Chicken at $5 per lb loose, or $12 for a 3 lb family pack ($4 per lb)
+  const chicken = {
+    name: 'Chicken breast',
+    pack: 'per lb',
+    packQuantity: 1,
+    unit: 'lb',
+    price: 5,
+    section: 'meat' as const,
+    pantry: false,
+    perishable: false,
+    sizes: [{ pack: 'family pack (~3 lb)', packQuantity: 3, price: 12 }],
+  }
+  const catalogWith = (amounts: Record<string, number>): BasketCatalog => ({
+    items: { chicken },
+    recipes: Object.entries(amounts).map(([slug, pounds]) => ({
+      slug,
+      servings: 4,
+      lines: { chicken: pounds },
+    })),
+  })
+  const trip = (amounts: Record<string, number>) => {
+    const pricing = catalogWith(amounts)
+    return computeBasket(
+      pricing,
+      Object.keys(amounts).map((slug) => recipeEntry(pricing, slug)),
+      NO_PANTRY
+    )
+  }
+
+  it('buys loose pounds when a family pack costs more', () => {
+    const [line] = trip({ a: 1 }).lines
+
+    expect(line?.cost).toBe(5)
+    expect(line?.purchases).toEqual([])
+    expect(line && describePurchase(line)).toBe('1 lb')
+  })
+
+  it('buys a family pack when it costs less than loose, leftovers and all', () => {
+    const [line] = trip({ a: 1.5, b: 1 }).lines
+
+    expect(line?.cost).toBe(12)
+    expect(line?.leftoverQuantity).toBeCloseTo(0.5)
+    expect(line && describePurchase(line)).toBe('1 × family pack (~3 lb)')
+  })
+
+  it('tops up a family pack with loose pounds', () => {
+    const [line] = trip({ a: 2, b: 1.5 }).lines
+
+    expect(line?.cost).toBeCloseTo(14.5)
+    expect(line && describePurchase(line)).toBe('1 × family pack (~3 lb) + 0.5 lb')
+  })
+
+  it('prices a recipe share at the family rate only when it uses a pack on its own', () => {
+    expect(trip({ a: 1 }).proratedCost).toBe(5)
+    expect(trip({ a: 3 }).proratedCost).toBe(12)
+  })
+})
