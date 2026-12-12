@@ -16,6 +16,14 @@ pnpm db:push
 `db:push` runs `supabase db push --remote`. Supabase CLI 3.x pushes to the local database unless
 told otherwise, so the flag is what sends migrations to the linked hosted project.
 
+After that, production deploys migrate themselves. `pnpm build` runs `scripts/build.ts`, which on
+Vercel production (`VERCEL_ENV=production`) pushes pending migrations through
+`POSTGRES_URL_NON_POOLING` (set by the Vercel Supabase integration) before `next build`. A failed
+migration fails the build, so the last deployment keeps serving. Preview and local builds skip it.
+
+Since the old deployment serves while the build runs, a migration must work with the code already
+live: add tables and columns in one deploy, drop or rename them over two.
+
 ## Environment variables
 
 - `NEXT_PUBLIC_SUPABASE_URL` is `https://<project-ref>.supabase.co`, and
