@@ -10,7 +10,7 @@
     "dev:next": "next dev --turbopack",
     "dev": "tsx scripts/dev.ts",
     "build:next": "next build",
-    "build": "pnpm run build:next",
+    "build": "tsx scripts/build.ts",
     "build:ci": "pnpm run build:next",
     "build:prod": "cross-env NODE_ENV=production pnpm run build",
     "start": "next start",
