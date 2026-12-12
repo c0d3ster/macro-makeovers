@@ -4,6 +4,7 @@
 
 - **Your account:** your email, plus your name and photo if you sign in with Google. Passwords are stored hashed by our sign-in provider.
 - **What you save:** your basket and any plans or profile details you add.
+- **Email list:** your email, if you join The Weekly Makeover on a form or at sign-up. Every issue has an unsubscribe link.
 - **Billing:** your plan and billing dates. Card details go to Stripe, never to us.
 - **Usage:** page views and a few events like sign-ups, through Vercel Analytics, which uses no cookies.
 

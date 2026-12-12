@@ -3,6 +3,7 @@ import { GraphQLError } from 'graphql'
 import { randomBytes } from 'node:crypto'
 
 import type { EmailSubscribeInput } from '@/graphql/schema'
+import type { TrafficSource } from '@/libs/analytics'
 import type { EmailService } from '@/services/EmailService'
 
 import { db } from '@/libs/DB'
@@ -25,7 +26,7 @@ const newToken = (): string => randomBytes(32).toString('base64url')
 const confirmUrlFor = (token: string): string =>
   `${getBaseUrl()}/subscribe/confirm?token=${token}`
 
-const unsubscribeUrlFor = (token: string): string =>
+export const unsubscribeUrlFor = (token: string): string =>
   `${getBaseUrl()}/unsubscribe?token=${token}`
 
 // Drizzle connects as postgres and bypasses RLS, so this class is the only gate on the list.
@@ -102,6 +103,45 @@ export class EmailSubscriptionService {
       })
     }
     return true
+  }
+
+  // Puts a new account's address on the list, as the sign-up box asked: for Google sign-ups,
+  // whose address Google has already verified. Email sign-ups join through a database trigger
+  // when they confirm. A pending address is confirmed, and someone who unsubscribed stays off.
+  // True when the address joined.
+  async joinFromSignup(
+    email: string,
+    authId: string,
+    source: TrafficSource
+  ): Promise<boolean> {
+    const parsed = emailSignupSchema.safeParse({ email })
+    if (!parsed.success) return false
+
+    const user = await db.query.users.findFirst({
+      columns: { id: true },
+      where: eq(schemas.users.authId, authId),
+    })
+    const now = new Date()
+    const joined = await db
+      .insert(schemas.emailSubscribers)
+      .values({
+        email: parsed.data.email,
+        status: 'confirmed',
+        token: newToken(),
+        confirmedAt: now,
+        userId: user?.id ?? null,
+        signupPath: '/login',
+        signupSource: clip(source.source),
+        signupMedium: clip(source.medium),
+        signupCampaign: clip(source.campaign),
+      })
+      .onConflictDoUpdate({
+        target: schemas.emailSubscribers.email,
+        set: { status: 'confirmed', confirmedAt: now },
+        setWhere: eq(schemas.emailSubscribers.status, 'pending'),
+      })
+      .returning({ id: schemas.emailSubscribers.id })
+    return joined.length > 0
   }
 
   // True once the address is confirmed. An unknown token, or one that already unsubscribed,

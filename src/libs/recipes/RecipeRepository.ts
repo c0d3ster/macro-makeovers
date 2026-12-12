@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
-import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
 import type { schemas } from '@/models'
@@ -53,8 +53,54 @@ export type AdminRecipe = {
   slug: string
   title: string
   status: RecipeStatus
+  // The day a scheduled draft goes live, YYYY-MM-DD
+  publishOn: string | null
   updatedAt: Date
 }
+
+const ADMIN_COLUMNS = {
+  id: recipes.id,
+  slug: recipes.slug,
+  title: recipes.title,
+  status: recipes.status,
+  publishOn: recipes.publishOn,
+  updatedAt: recipes.updatedAt,
+}
+
+// A scheduled draft on the admin calendar
+export type ScheduledRecipe = {
+  id: string
+  slug: string
+  title: string
+  publishOn: string
+}
+
+// What the public can open by link: published recipes, and drafts scheduled to go live. Nothing
+// lists a scheduled draft except the early-access grid.
+const isOpenToLink = (): SQL | undefined =>
+  or(
+    eq(recipes.status, 'published'),
+    and(eq(recipes.status, 'draft'), isNotNull(recipes.publishOn))
+  )
+
+// Published recipes, plus drafts going live on or before the given day for early access
+const isListed = (upcomingBefore?: string): SQL | undefined =>
+  upcomingBefore
+    ? or(
+        eq(recipes.status, 'published'),
+        and(eq(recipes.status, 'draft'), lte(recipes.publishOn, upcomingBefore))
+      )
+    : eq(recipes.status, 'published')
+
+// The day a scheduled draft goes live, as cards and pages show it
+const upcomingDay = ({
+  status,
+  publishOn,
+}: {
+  status: RecipeStatus
+  publishOn: string | null
+}): { publishOn?: string } =>
+  status === 'draft' && publishOn ? { publishOn } : {}
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -710,15 +756,18 @@ export class RecipeRepository {
     })
 
   // Reads. Drizzle connects as the database owner and bypasses RLS, so what a public reader
-  // may see is decided here: every method for the public says "published" in its query.
+  // may see is decided here: every method for the public says "published" in its query, or lets
+  // in scheduled drafts on purpose (isOpenToLink, isListed).
   // The admin methods further down see drafts, so the caller must check the owner first.
 
   // Published base recipes for the grid, A to Z, each with its published variants A to Z. A
   // variant has no card of its own: it shares its base recipe's spot, and a variant whose base is
-  // not published is left out.
-  listPublishedCards = async (): Promise<RecipeCard[]> => {
+  // not listed is left out. With upcomingBefore, drafts going live by that day are listed too,
+  // marked with their day and without Add to basket (the public basket only knows published
+  // recipes).
+  listPublishedCards = async (upcomingBefore?: string): Promise<RecipeCard[]> => {
     const rows = await this.database.query.recipes.findMany({
-      where: eq(recipes.status, 'published'),
+      where: isListed(upcomingBefore),
       orderBy: asc(recipes.title),
       with: {
         builds: true,
@@ -742,11 +791,16 @@ export class RecipeRepository {
         )
       )
       const card = toRecipeCard({ ...row, usedInCount: users.size })
+      const upcoming = upcomingDay(row)
       return card
         ? [
             {
               row,
-              card: { ...card, hasBasketLines: shoppable.has(row.id) },
+              card: {
+                ...card,
+                ...upcoming,
+                hasBasketLines: !upcoming.publishOn && shoppable.has(row.id),
+              },
             },
           ]
         : []
@@ -761,12 +815,11 @@ export class RecipeRepository {
     })
   }
 
-  // One published recipe with everything the page needs, or undefined when the slug is
-  // unknown, unpublished, or has no makeover build to lead with
-  getPublishedDetail = (slug: string): Promise<RecipeDetail | undefined> =>
-    this.findDetail(
-      and(eq(recipes.slug, slug), eq(recipes.status, 'published'))
-    )
+  // One recipe with everything the page needs, or undefined when the slug is unknown, an
+  // unscheduled draft, or has no makeover build to lead with. A scheduled draft comes back with
+  // its day and without Add to basket, so its normal link works before launch.
+  getPublicDetail = (slug: string): Promise<RecipeDetail | undefined> =>
+    this.findDetail(and(eq(recipes.slug, slug), isOpenToLink()))
 
   // The same page data for any recipe by id, drafts included, so the owner can preview a recipe
   // before publishing it. Related recipes are filtered as they are on the public page. Owner only.
@@ -839,7 +892,14 @@ export class RecipeRepository {
         ).values(),
       ].sort((a, b) => a.title.localeCompare(b.title)),
     })
-    return detail && { ...detail, hasBasketLines: line !== undefined }
+    const upcoming = upcomingDay(row)
+    return (
+      detail && {
+        ...detail,
+        ...upcoming,
+        hasBasketLines: !upcoming.publishOn && line !== undefined,
+      }
+    )
   }
 
   // Recipes with a shopping list, so their cards and pages show "Add to basket"
@@ -871,9 +931,13 @@ export class RecipeRepository {
     return rows.map(({ slug }) => slug)
   }
 
-  // Slugs of published recipes with an ingredient matching the search text. Uses the generated
-  // tsvector on ingredients.raw_text, so "chicken thigh" also finds "chicken thighs".
-  findPublishedIngredientMatches = async (text: string): Promise<IngredientMatch[]> => {
+  // Slugs of listed recipes with an ingredient matching the search text, early-access drafts
+  // included with upcomingBefore. Uses the generated tsvector on ingredients.raw_text, so
+  // "chicken thigh" also finds "chicken thighs".
+  findPublishedIngredientMatches = async (
+    text: string,
+    upcomingBefore?: string
+  ): Promise<IngredientMatch[]> => {
     const rows = await this.database
       .selectDistinct({
         slug: recipes.slug,
@@ -884,7 +948,7 @@ export class RecipeRepository {
       .innerJoin(recipes, eq(recipes.id, ingredients.recipeId))
       .where(
         and(
-          eq(recipes.status, 'published'),
+          isListed(upcomingBefore),
           sql`"ingredients"."search" @@ websearch_to_tsquery('english', ${text})`
         )
       )
@@ -898,17 +962,11 @@ export class RecipeRepository {
   // Drafts and published recipes together, newest edit first. Owner only.
   listAdminRecipes = (): Promise<AdminRecipe[]> =>
     this.database
-      .select({
-        id: recipes.id,
-        slug: recipes.slug,
-        title: recipes.title,
-        status: recipes.status,
-        updatedAt: recipes.updatedAt,
-      })
+      .select(ADMIN_COLUMNS)
       .from(recipes)
       .orderBy(desc(recipes.updatedAt))
 
-  // Publishes or unpublishes a recipe. Returns the recipe as the admin list shows it, or
+  // Publishes or unpublishes a recipe, which ends any schedule. Returns the recipe as the admin list shows it, or
   // undefined for an unknown id. Owner only.
   updateRecipeStatus = async (
     id: string,
@@ -916,16 +974,48 @@ export class RecipeRepository {
   ): Promise<AdminRecipe | undefined> => {
     const [row] = await this.database
       .update(recipes)
-      .set({ status })
+      .set({ status, publishOn: null })
       .where(eq(recipes.id, id))
-      .returning({
+      .returning(ADMIN_COLUMNS)
+    return row
+  }
+
+  // Sets or clears the day a draft goes live. Undefined when the id is not a draft. Owner only.
+  setPublishOn = async (
+    id: string,
+    publishOn: string | null
+  ): Promise<AdminRecipe | undefined> => {
+    const [row] = await this.database
+      .update(recipes)
+      .set({ publishOn })
+      .where(and(eq(recipes.id, id), eq(recipes.status, 'draft')))
+      .returning(ADMIN_COLUMNS)
+    return row
+  }
+
+  // Every scheduled draft, soonest first. Owner only.
+  listScheduled = async (): Promise<ScheduledRecipe[]> => {
+    const rows = await this.database
+      .select({
         id: recipes.id,
         slug: recipes.slug,
         title: recipes.title,
-        status: recipes.status,
-        updatedAt: recipes.updatedAt,
+        publishOn: recipes.publishOn,
       })
-    return row
+      .from(recipes)
+      .where(and(eq(recipes.status, 'draft'), isNotNull(recipes.publishOn)))
+      .orderBy(asc(recipes.publishOn))
+    return rows.flatMap(({ publishOn, ...rest }) => (publishOn ? [{ ...rest, publishOn }] : []))
+  }
+
+  // Drafts whose day has come, or passed while a run was missed
+  listDueRecipeIds = async (today: string): Promise<string[]> => {
+    const rows = await this.database
+      .select({ id: recipes.id })
+      .from(recipes)
+      .where(and(eq(recipes.status, 'draft'), lte(recipes.publishOn, today)))
+      .orderBy(asc(recipes.publishOn))
+    return rows.map(({ id }) => id)
   }
 
   // Deletes a recipe with its ingredients, steps, notes, nutrition, tags and revision history.

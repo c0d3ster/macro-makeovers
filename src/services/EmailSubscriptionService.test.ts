@@ -10,19 +10,26 @@ import {
 } from './EmailSubscriptionService'
 
 const findFirst = vi.fn()
+const findUser = vi.fn()
 const insertValues = vi.fn()
 const updateSet = vi.fn()
 const updateWhere = vi.fn()
 
 vi.mock('@/libs/DB', () => ({
   db: {
-    query: { emailSubscribers: { findFirst: (...args: unknown[]) => findFirst(...args) } },
+    query: {
+      emailSubscribers: { findFirst: (...args: unknown[]) => findFirst(...args) },
+      users: { findFirst: (...args: unknown[]) => findUser(...args) },
+    },
     insert: vi.fn(),
     update: vi.fn(),
   },
 }))
 vi.mock('@/models', () => ({
-  schemas: { emailSubscribers: { id: 'id', email: 'email', token: 'token' } },
+  schemas: {
+    emailSubscribers: { id: 'id', email: 'email', token: 'token', status: 'status' },
+    users: { authId: 'auth_id' },
+  },
 }))
 
 const TOKEN = 'a'.repeat(43)
@@ -228,6 +235,47 @@ describe('EmailSubscriptionService', () => {
 
     it('rejects an unknown token', async () => {
       await expect(service.unsubscribe(TOKEN)).resolves.toBe(false)
+    })
+  })
+
+  describe('joinFromSignup', () => {
+    const source = { source: 'reddit', medium: 'social', landingPath: '/' }
+    const onConflictDoUpdate = vi.fn()
+    const returning = vi.fn()
+
+    beforeEach(() => {
+      findUser.mockResolvedValue({ id: 'user-1' })
+      returning.mockResolvedValue([{ id: 'sub-1' }])
+      onConflictDoUpdate.mockReturnValue({ returning })
+      insertValues.mockReturnValue({ onConflictDoUpdate })
+    })
+
+    it('adds a Google sign-up as confirmed, linked to the account, with no email', async () => {
+      await expect(
+        service.joinFromSignup(' Cook@Example.com', 'auth-1', source)
+      ).resolves.toBe(true)
+
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'cook@example.com',
+          status: 'confirmed',
+          userId: 'user-1',
+          signupPath: '/login',
+          signupSource: 'reddit',
+        })
+      )
+      expect(onConflictDoUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ set: expect.objectContaining({ status: 'confirmed' }) })
+      )
+      expect(emailService.sendSubscriptionConfirmEmail).not.toHaveBeenCalled()
+    })
+
+    it('reports nothing new for an address already on the list or unsubscribed', async () => {
+      returning.mockResolvedValue([])
+
+      await expect(
+        service.joinFromSignup('cook@example.com', 'auth-1', source)
+      ).resolves.toBe(false)
     })
   })
 })

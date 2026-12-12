@@ -7,6 +7,7 @@ import type {
   UnavailableOptions,
 } from '@/libs/recipes'
 
+import { loadEarlyAccess } from '@/app/loadEarlyAccess'
 import { logger } from '@/libs/Logger'
 import {
   cardKey,
@@ -23,7 +24,8 @@ import {
 import { services } from '@/services'
 
 type RecipeBrowse = {
-  // Every published dish (breakfasts, mains), for building the tag list
+  // Every listed dish (breakfasts, mains), for building the tag list. Paid members also get the
+  // recipes going live this week, marked with their day.
   all: RecipeCard[]
   // Appetizers, sides and sauces, shown apart as compact cards and left out of filters and goal
   // matching
@@ -38,9 +40,14 @@ type RecipeBrowse = {
   unavailable: UnavailableOptions
 }
 
-// Ingredient lines of published recipes matching the search text
-const searchIngredients = async (search: string): Promise<IngredientMatches> =>
-  toIngredientMatches(await services.recipeService.getIngredientMatches(search))
+// Ingredient lines of listed recipes matching the search text
+const searchIngredients = async (
+  search: string,
+  earlyAccess: boolean
+): Promise<IngredientMatches> =>
+  toIngredientMatches(
+    await services.recipeService.getIngredientMatches(search, { earlyAccess })
+  )
 
 // Shared by the home grid and the tag pages. Returns undefined when recipes can't be loaded,
 // so the page can show an empty state instead of failing the whole site.
@@ -48,11 +55,12 @@ export const loadRecipeBrowse = async (
   filters: RecipeFilters
 ): Promise<RecipeBrowse | undefined> => {
   try {
-    const cards = await services.recipeService.getRecipeCards()
+    const earlyAccess = await loadEarlyAccess()
+    const cards = await services.recipeService.getRecipeCards({ earlyAccess })
     const all = cardsForCourses(cards, DISH_COURSES)
     // A failed ingredient search still leaves title, summary, and tag search working
     const ingredientMatches = filters.q
-      ? await searchIngredients(filters.q).catch((error) => {
+      ? await searchIngredients(filters.q, earlyAccess).catch((error) => {
           logger.error('Could not search ingredients', { error })
           return new Map()
         })

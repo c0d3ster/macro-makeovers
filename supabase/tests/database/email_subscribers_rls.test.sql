@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(7);
 
 -- Fixtures (inserted as the postgres superuser, which bypasses RLS)
 insert into public.email_subscribers (email, token)
@@ -20,6 +20,33 @@ select is(
    from public.users where email = 'pgtap-signup@test.invalid'),
   'reddit/social//recipes/x',
   'handle_new_user stores the sign-up traffic source'
+);
+
+-- Confirming an account joins the list only when the sign-up box was checked
+update auth.users set email_confirmed_at = now()
+where id = '00000000-0000-0000-0000-0000000000c1';
+
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+values (
+  '00000000-0000-0000-0000-0000000000c2',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated',
+  'authenticated',
+  'pgtap-weekly@test.invalid',
+  '{"weekly_makeover": true}'::jsonb
+);
+update auth.users set email_confirmed_at = now()
+where id = '00000000-0000-0000-0000-0000000000c2';
+
+select is(
+  (select status::text from public.email_subscribers where email = 'pgtap-weekly@test.invalid'),
+  'confirmed',
+  'a checked box joins the list once the account is confirmed'
+);
+select is(
+  (select count(*)::int from public.email_subscribers where email = 'pgtap-signup@test.invalid'),
+  0,
+  'no box, no list'
 );
 
 set local role anon;

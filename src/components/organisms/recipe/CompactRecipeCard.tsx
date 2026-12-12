@@ -5,7 +5,7 @@ import Link from 'next/link'
 import type { RecipeCard as RecipeCardData } from '@/libs/recipes'
 
 import { MacroDonut, RecipeImage, SpiceLevel } from '@/components/atoms'
-import { cardHref, toMacroRatios } from '@/libs/recipes'
+import { cardHref, formatPublishDate, toMacroRatios } from '@/libs/recipes'
 
 const COURSE_LABELS: Partial<Record<RecipeCardData['course'], string>> = {
   appetizer: 'Appetizer',
@@ -56,6 +56,7 @@ export const CompactRecipeCard = ({
     build,
     spiceLevel,
     usedInCount,
+    publishOn,
   } = recipe
   const { carbsPct, fatPct, proteinPct } = toMacroRatios({
     carbsG,
@@ -111,6 +112,7 @@ export const CompactRecipeCard = ({
         <div className='flex flex-wrap items-center gap-x-2 text-xs text-text-muted'>
           <span>
             {[
+              publishOn && `Coming ${formatPublishDate(publishOn)}`,
               courseLabel,
               usedInCount > 0 &&
                 `Used in ${usedInCount} ${usedInCount === 1 ? 'recipe' : 'recipes'}`,

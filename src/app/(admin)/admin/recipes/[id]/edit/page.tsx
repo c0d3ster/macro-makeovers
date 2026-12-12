@@ -15,7 +15,11 @@ import { Env } from '@/libs/Env'
 import { logger } from '@/libs/Logger'
 import { publishChecklist } from '@/libs/recipes'
 
-import { loadBasketItems, loadEditableRecipe } from '../../../loadAdminRecipes'
+import {
+  loadBasketItems,
+  loadEditableRecipe,
+  loadPublishSchedule,
+} from '../../../loadAdminRecipes'
 
 export const metadata: Metadata = {
   title: `Edit recipe - ${Env.NEXT_PUBLIC_BRAND_NAME}`,
@@ -30,13 +34,14 @@ const EditRecipePage = async ({
   params,
 }: EditRecipePageProps): Promise<ReactElement> => {
   const { id } = await params
-  const [editable, basketItems] = await Promise.all([
+  const [editable, basketItems, schedule] = await Promise.all([
     loadEditableRecipe(id).catch((error) => {
     // A malformed id, a missing recipe, and a failed lookup all end at the 404 page
       logger.error('Could not load the recipe to edit', { id, error })
       return undefined
     }),
     loadBasketItems(),
+    loadPublishSchedule(id),
   ])
   if (!editable) notFound()
   const { recipe, status, imageUrl, buildImages } = editable
@@ -60,7 +65,13 @@ const EditRecipePage = async ({
         </>
       }
       toolbarEnd={
-        <RecipePublishControls id={id} slug={recipe.slug} status={status} checks={checks}>
+        <RecipePublishControls
+          id={id}
+          slug={recipe.slug}
+          status={status}
+          checks={checks}
+          {...(schedule ? { schedule } : {})}
+        >
           {status === 'draft' && <CopyDraftLinkButton slug={recipe.slug} />}
           <RecipeDeleteButton
             id={id}

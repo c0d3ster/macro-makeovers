@@ -7,6 +7,10 @@ export const Env = createEnv({
     RESEND_API_KEY: z.string().optional(),
     // Where makeover ideas from the about page go
     SUPPORT_EMAIL: z.string().default('hello@macromakeovers.com'),
+    // Vercel sends it with every cron call. Without it, the scheduled jobs refuse to run.
+    CRON_SECRET: z.string().min(16).optional(),
+    // Postal address in the footer of list emails, which US law asks of marketing email
+    MAILING_ADDRESS: z.string().optional(),
     // Both optional: without them, publishing a recipe does not trigger a book rebuild
     GITHUB_DISPATCH_TOKEN: z.string().optional(),
     GITHUB_REPO: z.string().optional(),
@@ -54,6 +58,8 @@ export const Env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     SUPPORT_EMAIL: process.env.SUPPORT_EMAIL,
+    CRON_SECRET: process.env.CRON_SECRET,
+    MAILING_ADDRESS: process.env.MAILING_ADDRESS,
     GITHUB_DISPATCH_TOKEN: process.env.GITHUB_DISPATCH_TOKEN,
     GITHUB_REPO: process.env.GITHUB_REPO,
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,

@@ -3,15 +3,26 @@ import type { ReactElement } from 'react'
 
 import Link from 'next/link'
 
+import type { AdminRecipe } from '@/libs/recipes/RecipeRepository'
+
 import { Button } from '@/components/atoms'
 import { RecipeDeleteButton, RecipePublishButton } from '@/components/molecules'
 import { CleanPageTemplate } from '@/components/templates'
 import { Env } from '@/libs/Env'
+import { formatPublishDate } from '@/libs/recipes'
 
 import { loadAdminRecipes } from './loadAdminRecipes'
 
 export const metadata: Metadata = {
   title: `Recipes - ${Env.NEXT_PUBLIC_BRAND_NAME}`,
+}
+
+const statusLabel = ({
+  status,
+  publishOn,
+}: Pick<AdminRecipe, 'status' | 'publishOn'>): string => {
+  if (status === 'published') return 'Published'
+  return publishOn ? `Scheduled for ${formatPublishDate(publishOn)}` : 'Draft'
 }
 
 const formatDate = (date: Date): string =>
@@ -47,7 +58,7 @@ const AdminPage = async (): Promise<ReactElement> => {
         </p>
       ) : (
         <ul className='divide-y divide-text-muted/20 rounded-xl bg-surface'>
-          {recipes.map(({ id, title, status, updatedAt }) => (
+          {recipes.map(({ id, title, status, publishOn, updatedAt }) => (
             <li
               key={id}
               className='flex flex-wrap items-center justify-between gap-3 p-4'
@@ -60,7 +71,7 @@ const AdminPage = async (): Promise<ReactElement> => {
                   {title}
                 </Link>
                 <p className='text-xs text-text-muted'>
-                  {status === 'published' ? 'Published' : 'Draft'}
+                  {statusLabel({ status, publishOn })}
                   {' · '}
                   Edited {formatDate(updatedAt)}
                 </p>

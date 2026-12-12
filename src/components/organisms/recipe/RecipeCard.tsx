@@ -13,7 +13,7 @@ import {
   SpiceLevel,
 } from '@/components/atoms'
 import { MacroBar } from '@/components/molecules'
-import { cardHref, toMacroRatios } from '@/libs/recipes'
+import { cardHref, formatPublishDate, toMacroRatios } from '@/libs/recipes'
 import { formatMinutes } from '@/utils/formatMinutes'
 
 const MAX_TAGS = 3
@@ -45,6 +45,7 @@ export const RecipeCard = ({ recipe, fit }: RecipeCardProps): ReactElement => {
     fatG,
     original,
     build,
+    publishOn,
   } = recipe
   const { proteinPct, carbsPct, fatPct } = toMacroRatios({
     proteinG,
@@ -72,6 +73,11 @@ export const RecipeCard = ({ recipe, fit }: RecipeCardProps): ReactElement => {
         />
       )}
       <div className='flex flex-1 flex-col gap-4 p-5'>
+        {publishOn && (
+          <p className='text-xs font-medium text-primary'>
+            Early look · Coming {formatPublishDate(publishOn)}
+          </p>
+        )}
         {fit?.isFit && (
           <p className='flex min-h-6 items-center text-xs'>
             <span className='inline-flex items-center gap-1 rounded-full border border-primary px-2 py-0.5 font-medium text-primary'>

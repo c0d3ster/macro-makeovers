@@ -14,6 +14,7 @@ import type {
 import type {
   AdminRecipe,
   DeleteRecipeResult,
+  ScheduledRecipe,
 } from '@/libs/recipes/RecipeRepository'
 import type { schemas } from '@/models'
 
@@ -23,7 +24,13 @@ import { BasketRepository } from '@/libs/basket/BasketRepository'
 import { triggerBookRebuild } from '@/libs/bookRebuild'
 import { db } from '@/libs/DB'
 import { logger } from '@/libs/Logger'
-import { importRecipe } from '@/libs/recipes'
+import {
+  addDays,
+  importRecipe,
+  isCalendarDate,
+  nextOpenPublishDate,
+  publishToday,
+} from '@/libs/recipes'
 import { RecipeRepository } from '@/libs/recipes/RecipeRepository'
 import { revalidateRecipePages } from '@/libs/recipes/revalidateRecipePages'
 import { recipeImportSchema } from '@/validations'
@@ -39,6 +46,15 @@ type ImportOptions = {
 
 // Long enough for any real search, short enough that nobody sends a novel to Postgres
 const MAX_SEARCH_LENGTH = 200
+
+// Paid members see a scheduled recipe in the grid and search this many days before it goes live
+export const EARLY_ACCESS_DAYS = 7
+
+// What a public read may include beyond published recipes
+export type ReadOptions = {
+  // Lists scheduled drafts going live within EARLY_ACCESS_DAYS. Paid members and the owner only.
+  earlyAccess?: boolean
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -64,10 +80,33 @@ type EditableRecipe = {
   recipe: unknown
 }
 
+export type PublishSchedule = {
+  // The day this draft goes live, when it is scheduled
+  publishOn?: string
+  // The next Monday with no recipe in its week
+  suggestedDate: string
+  // Tomorrow. Today's run may have passed already, and Publish now covers today.
+  minDate: string
+  // Every other scheduled draft, soonest first, for the calendar
+  releases: ScheduledRecipe[]
+}
+
+type ScheduleResult =
+  | { status: 'saved'; recipe: AdminRecipe }
+  | { status: 'invalid_date' }
+  // Unknown, or already published
+  | { status: 'not_draft' }
+
+export type PublishDueResult = { published: string[]; failed: string[] }
+
 // A draft link's target: a draft to render, or a recipe that went live
 type DraftRecipe =
   | { status: 'draft'; recipe: RecipeDetail }
   | { status: 'published'; slug: string }
+
+// The last day an early-access list reaches, or undefined for published only
+const earlyAccessCutoff = (earlyAccess: boolean): string | undefined =>
+  earlyAccess ? addDays(publishToday(), EARLY_ACCESS_DAYS) : undefined
 
 // Public pages and the admin list cache recipes, so a write refreshes them, along with the pages
 // of dishes that show this recipe inline as a side or sauce. A failure here must not turn a saved
@@ -189,24 +228,31 @@ export class RecipeService {
     }
   }
 
-  // Public reads. They only ever return published recipes, so they need no caller check.
+  // Public reads. They return published recipes, plus scheduled drafts: by link for anyone, and
+  // in lists only with earlyAccess, which the caller grants after checking the paid plan.
 
-  getRecipeCards(): Promise<RecipeCard[]> {
-    return this.reader().listPublishedCards()
+  getRecipeCards({ earlyAccess = false }: ReadOptions = {}): Promise<RecipeCard[]> {
+    return this.reader().listPublishedCards(earlyAccessCutoff(earlyAccess))
   }
 
   getRecipe(slug: string): Promise<RecipeDetail | undefined> {
-    return this.reader().getPublishedDetail(slug)
+    return this.reader().getPublicDetail(slug)
   }
 
   getRecipeSlugs(): Promise<string[]> {
     return this.reader().listPublishedSlugs()
   }
 
-  async getIngredientMatches(search: string): Promise<IngredientMatch[]> {
+  async getIngredientMatches(
+    search: string,
+    { earlyAccess = false }: ReadOptions = {}
+  ): Promise<IngredientMatch[]> {
     const text = search.trim().slice(0, MAX_SEARCH_LENGTH)
     if (!text) return []
-    return this.reader().findPublishedIngredientMatches(text)
+    return this.reader().findPublishedIngredientMatches(
+      text,
+      earlyAccessCutoff(earlyAccess)
+    )
   }
 
   // Owner reads. They include drafts, so the caller (the admin loaders) checks the owner first.
@@ -234,6 +280,63 @@ export class RecipeService {
       await triggerBookRebuild()
     }
     return recipe
+  }
+
+  // What the schedule dialog starts from. The caller checks the owner first.
+  async getPublishSchedule(id: string): Promise<PublishSchedule> {
+    const today = publishToday()
+    const scheduled = await this.reader().listScheduled()
+    const publishOn = scheduled.find((entry) => entry.id === id)?.publishOn
+    const releases = scheduled.filter((entry) => entry.id !== id)
+    return {
+      ...(publishOn ? { publishOn } : {}),
+      suggestedDate: nextOpenPublishDate(
+        today,
+        releases.map((entry) => entry.publishOn)
+      ),
+      minDate: addDays(today, 1),
+      releases,
+    }
+  }
+
+  // Sets the day a draft goes live, or clears it with null. The resolver checks the owner first.
+  async scheduleRecipe(
+    id: string,
+    publishOn: string | null
+  ): Promise<ScheduleResult> {
+    if (!UUID.test(id)) return { status: 'not_draft' }
+    if (
+      publishOn !== null &&
+      (!isCalendarDate(publishOn) || publishOn <= publishToday())
+    ) {
+      return { status: 'invalid_date' }
+    }
+    const recipe = await this.reader().setPublishOn(id, publishOn)
+    if (!recipe) return { status: 'not_draft' }
+    // Scheduling opens the normal link and the early-access grid, and unscheduling closes them
+    await refreshPages(this.reader(), recipe.slug)
+    return { status: 'saved', recipe }
+  }
+
+  // Publishes every draft whose day has come, the same way the Publish button does. One failure
+  // does not hold up the rest, and stays due for the next run. Called by the cron routes, which
+  // check the secret first.
+  async publishDueRecipes(): Promise<PublishDueResult> {
+    const published: string[] = []
+    const failed: string[] = []
+    for (const id of await this.reader().listDueRecipeIds(publishToday())) {
+      try {
+        const recipe = await this.setRecipeStatus(id, 'published')
+        if (recipe) published.push(recipe.slug)
+      } catch (error) {
+        logger.error('Could not publish a scheduled recipe', {
+          id,
+          error: String(error),
+        })
+        failed.push(id)
+      }
+    }
+    return { published, failed }
   }
 
   // Deletes a recipe and refreshes the pages it appeared on. Refuses while it has variants.

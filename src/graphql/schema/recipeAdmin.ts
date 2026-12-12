@@ -30,6 +30,12 @@ export class AdminRecipe {
   @Field(() => String, { description: 'draft or published' })
   status!: string
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'The day a scheduled draft goes live, YYYY-MM-DD in US Eastern time',
+  })
+  publishOn!: string | null
+
   @Field(() => String, { description: 'ISO timestamp of the last edit' })
   updatedAt!: string
 }

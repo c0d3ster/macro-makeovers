@@ -11,6 +11,7 @@ import { useSetRecipeStatus } from '@/apiClients'
 import { Button } from '@/components/atoms'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { PublishChecklist } from './PublishChecklist'
 
 type RecipePublishButtonProps = {
   id: string
@@ -18,22 +19,6 @@ type RecipePublishButtonProps = {
   // What the saved recipe still needs. Publishing with any open shows them first.
   checks?: PublishCheck[]
 }
-
-const PublishChecklist = ({ checks }: { checks: PublishCheck[] }): ReactElement => (
-  <ul className='mt-2 flex flex-col gap-2'>
-    {checks.map(({ id, label, ok, detail }) => (
-      <li key={id} className='flex gap-2'>
-        <span aria-hidden className={ok ? 'text-protein' : 'text-yellow-400'}>
-          {ok ? '✓' : '!'}
-        </span>
-        <span>
-          <span className='font-medium text-text'>{label}</span>
-          {!ok && detail && <span className='block'>{detail}</span>}
-        </span>
-      </li>
-    ))}
-  </ul>
-)
 
 // Flips a recipe between draft and published through the setRecipeStatus mutation, then
 // refreshes the page so the list or editor shows the new status. Publishing a recipe with open
