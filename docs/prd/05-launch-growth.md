@@ -7,7 +7,7 @@
 | Phase | What | Status |
 | --- | --- | --- |
 | 1 | Launch and advertising | In progress. Email capture and most funnel events are built ([docs/analytics.md](../analytics.md)) |
-| 2 | Favorites | Not started |
+| 2 | Recipe actions and favorites | Not started. Share can ship before launch |
 | 3 | Reviews | Later, once there is traffic |
 
 ## Problem
@@ -137,21 +137,23 @@ Built with Vercel Analytics custom events. The event list, where each is sent, a
 10. Cost ceiling per paid member, and a per-group report from `users` traffic source.
 11. Creator shortlist per target group.
 
-## Phases 2 and 3: Favorites and reviews
+## Phases 2 and 3: Recipe actions, favorites, and reviews
 
-**Status:** Not started. Favorites (phase 2) ship first, since they have no cold start. Reviews (phase 3) wait for traffic.
+**Status:** Not started. Phase 2 builds the recipe action row with Share, then adds favorites to it, since neither has a cold start. Share has no dependencies and helps launch traffic, so it can ship before launch. Reviews (phase 3) wait for traffic.
 
 ### Goal
 
-Signed-in members can favorite recipes and rate and review them. Both are free. Favorites give members a reason to sign up and come back. Reviews help new visitors choose.
+Every recipe page has one action row where visitors share the recipe, and signed-in members favorite, rate, and review it. All of it is free. Share brings in new visitors. Favorites give members a reason to sign up and come back. Reviews help new visitors choose.
 
 ### Scope
 
 **In**
 
+- Recipe action row: one row under the recipe title and macro summary, with a compact copy after the method, since people decide to share or save when the photo hooks them and again after cooking. It holds Share now, and the favorite heart and rating summary as those ship. A slot whose feature is not built yet renders nothing.
+- Share: the native share sheet (`navigator.share`) where the browser has it, and copy link with a "Link copied" confirmation where it does not. It shares the page's canonical URL, and the draft URL on draft pages (`/recipes/drafts/[slug]`) so beta testers can pass drafts along. Link previews use the existing per-recipe share image (`recipes/[slug]/opengraph-image.tsx`).
 - Favorites: a heart on the recipe card and recipe page, a "Favorites" filter on `/recipes`, and a favorites list on the account page.
 - Star rating (1 to 5) and optional text review per member per recipe, editable and deletable by the author.
-- Rating summary on the recipe card and recipe page.
+- Rating summary on the recipe card and in the recipe action row, for example "★ 4.8 (12)", linking to the reviews section.
 - Optional "made it" tag and a "what I changed" note, since this site is about adjusting recipes.
 - Sort and filter by rating on the browse page.
 - Owner moderation: hide or remove a review, and respond.
@@ -163,8 +165,21 @@ Signed-in members can favorite recipes and rate and review them. Both are free. 
 - Replies between members, voting on reviews.
 - Anonymous reviews.
 - Favorites for signed-out visitors. Tapping the heart signed out prompts sign-in.
+- Public view counts. Low early numbers work against the page, and counting each view means a database write per visit. Views are tracked privately through the recipe view event ([docs/analytics.md](../analytics.md)).
+- Public favorite counts, for now.
+- Per-network share buttons (Facebook, X, Pinterest). The native share sheet covers them on phones.
 
 ### Requirements
+
+Action row and share:
+
+1. The action row is one component used on both the published and draft recipe pages, so later items drop into it without layout changes.
+2. Share works signed out. On draft pages it shares the draft URL, which stays out of browse, search, and the sitemap as it does today.
+3. If the share sheet is dismissed or `navigator.share` throws, do nothing. Fall back to copy link only when the API is missing.
+4. Send a share funnel event with the method (native or copy) so shares show up next to the other funnel events.
+5. Buttons have accessible labels and visible focus, and the row wraps cleanly on narrow phones.
+
+Favorites and reviews:
 
 1. Signed-in only. One review per member per recipe.
 2. Favorites are private to the member (RLS on user id). Favoriting works the same for every recipe, free and paid members alike.
@@ -191,16 +206,19 @@ Signed-in members can favorite recipes and rate and review them. Both are free. 
 
 - Cold start. With few members, most recipes will show no reviews. Favorites do not have this problem, so ship them first. Consider asking for ratings in a post-cooking email or prompt.
 - Moderation time. Keep the owner flow to a single list with hide and delete.
-- Whether favorite counts are ever shown publicly. Recommend no for now.
+- Whether favorite counts are ever shown publicly. Decided no for now; revisit with traffic.
 
 ### Phase 2 tasks
 
-1. Favorites: migration, GraphQL, heart button, browse filter, account list.
+1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
+2. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
+3. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
+4. Favorites browse filter on `/recipes` and the favorites list on the account page.
 
 ### Phase 3 tasks
 
 1. Reviews: migration, model, GraphQL types, and mutations.
 2. Review form and list on the recipe page.
-3. Aggregate rating, browse sort and filter.
+3. Aggregate rating in the action row and on recipe cards (hidden under 3 ratings), browse sort and filter.
 4. Owner moderation view.
 5. Structured data and abuse controls.

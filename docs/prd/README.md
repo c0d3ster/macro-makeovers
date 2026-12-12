@@ -48,14 +48,14 @@ Three plans: Free, Fit, and Studio. This table is the source of truth for which 
 | 02 | [Shopping](./02-shopping.md) | Free basket, Fit Send to cart | 1 Browser basket, 2 Basket data in the database, 3 Account basket, 4 Send to cart, 5 Basket lines from recipes | 1 and 2 shipped. 3 not started. 4 built, shipping dark (#74). 5 later |
 | 03 | [Fit planning](./03-fit-planning.md) | Fit | 1 Personal targets, 2 Ingredient normalization, 3 Meal planner, 4 Auto-suggest | Not started. 4 later |
 | 04 | [Studio](./04-studio.md) | Studio | 1 Makeover engine and rules, 2 Library, caps, and cache, 3 Studio planner and connector access | Not started. Needs Fit members and 50+ recipes |
-| 05 | [Launch and growth](./05-launch-growth.md) | Free | 1 Launch and advertising, 2 Favorites, 3 Reviews | 1 in progress. 2 not started. 3 later |
+| 05 | [Launch and growth](./05-launch-growth.md) | Free | 1 Launch and advertising, 2 Recipe actions and favorites, 3 Reviews | 1 in progress. 2 not started. 3 later |
 
 ## Order
 
-1. **Now, in parallel:** PRD 02 phase 3 (account basket), PRD 03 phases 1 and 2. None block each other.
+1. **Now, in parallel:** PRD 02 phase 3 (account basket), PRD 03 phases 1 and 2, and the recipe action row with Share (PRD 05 phase 2 task 1). None block each other.
 2. **Then:** PRD 03 phase 3 (meal planner), which needs PRD 03 phases 1 and 2 and the basket. PRD 02 phase 4 goes live as each grocer is approved.
 3. **Launch:** PRD 05 phase 1 once its gates are met: PRD 01 phase 1, the basket, at least one Fit feature beyond the book, and 25 recipes.
-4. **After launch:** PRD 05 phase 2 (favorites), PRD 02 phase 5, PRD 03 phase 4.
+4. **After launch:** the rest of PRD 05 phase 2 (favorites), PRD 02 phase 5, PRD 03 phase 4.
 5. **Once Fit has paying members and 50+ recipes:** PRD 01 phase 2, then PRD 04.
 
 Grocery service options are compared in [`docs/grocery-services.md`](../grocery-services.md), and the market in [`docs/meal-planning-market.md`](../meal-planning-market.md).
