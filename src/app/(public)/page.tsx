@@ -176,7 +176,7 @@ const HomePage = async ({
 
         <EmailSignup
           className='mt-16'
-          heading='One makeover a week, in your inbox'
+          heading='Get The Weekly Makeover'
           blurb='A new recipe each week with the full macros, protein included. Unsubscribe any time.'
         />
       </main>

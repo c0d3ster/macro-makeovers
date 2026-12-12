@@ -5,8 +5,12 @@ import Link from 'next/link'
 import type { PublishCheck, RecipeStatus } from '@/libs/recipes'
 
 import { Badge } from '@/components/atoms'
+import { formatPublishDate } from '@/libs/recipes'
+
+import type { CalendarRelease } from './PublishCalendar'
 
 import { RecipePublishButton } from './RecipePublishButton'
+import { RecipeReleaseButton } from './RecipeReleaseButton'
 
 type RecipePublishControlsProps = {
   id: string
@@ -14,8 +18,20 @@ type RecipePublishControlsProps = {
   status: RecipeStatus
   // What the saved recipe still needs before it goes live
   checks?: PublishCheck[]
+  // Turns a draft's Publish into the calendar, with the day it goes live when it already is
+  schedule?: {
+    publishOn?: string
+    suggestedDate: string
+    minDate: string
+    releases: CalendarRelease[]
+  }
   // Extra actions after the publish button, like delete
   children?: ReactNode
+}
+
+const statusLabel = (status: RecipeStatus, publishOn?: string): string => {
+  if (status === 'published') return 'Published'
+  return publishOn ? `Scheduled ${formatPublishDate(publishOn)}` : 'Draft'
 }
 
 const LINK_CLASS = 'text-sm text-text-muted underline hover:text-text'
@@ -28,6 +44,7 @@ export const RecipePublishControls = ({
   slug,
   status,
   checks,
+  schedule,
   children,
 }: RecipePublishControlsProps): ReactElement => {
   const isPublished = status === 'published'
@@ -47,9 +64,13 @@ export const RecipePublishControls = ({
           Preview
         </Link>
       )}
-      <RecipePublishButton id={id} status={status} {...(checks ? { checks } : {})} />
+      {!isPublished && schedule ? (
+        <RecipeReleaseButton id={id} {...schedule} {...(checks ? { checks } : {})} />
+      ) : (
+        <RecipePublishButton id={id} status={status} {...(checks ? { checks } : {})} />
+      )}
       {children}
-      <Badge>{isPublished ? 'Published' : 'Draft'}</Badge>
+      <Badge>{statusLabel(status, schedule?.publishOn)}</Badge>
     </div>
   )
 }

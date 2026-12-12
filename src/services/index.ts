@@ -5,7 +5,9 @@ import { Resend } from 'resend'
 
 import { getStripe, SubscriptionRepository } from '@/libs/billing'
 import { readBookBucket } from '@/libs/book'
+import { db } from '@/libs/DB'
 import { Env } from '@/libs/Env'
+import { NewsletterRepository } from '@/libs/newsletter/NewsletterRepository'
 import { getBaseUrl } from '@/utils/Env'
 
 import { BasketService } from './BasketService'
@@ -14,6 +16,7 @@ import { ContactService } from './ContactService'
 import { EmailService } from './EmailService'
 import { EmailSubscriptionService } from './EmailSubscriptionService'
 import { GroceryService } from './GroceryService'
+import { NewsletterService } from './NewsletterService'
 import { RecipeService } from './RecipeService'
 import { UserService } from './UserService'
 
@@ -24,6 +27,10 @@ const contactService = new ContactService(emailService)
 const emailSubscriptionService = new EmailSubscriptionService(emailService)
 const basketService = new BasketService()
 const groceryService = new GroceryService(basketService)
+const newsletterService = new NewsletterService(
+  new NewsletterRepository(db),
+  emailService
+)
 const recipeService = new RecipeService()
 const userService = new UserService()
 const billingService = new BillingService({
@@ -43,6 +50,7 @@ export const services = {
   contactService,
   emailSubscriptionService,
   groceryService,
+  newsletterService,
   recipeService,
   userService,
 }

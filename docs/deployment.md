@@ -39,6 +39,11 @@ told otherwise, so the flag is what sends migrations to the linked hosted projec
   ideas from the about page and the subscription emails (welcome, payment failed, cancellation).
   `SUPPORT_EMAIL` is where makeover ideas go (default hello@macromakeovers.com).
 
+- `CRON_SECRET` (16+ random characters) lets Vercel run scheduled publishing and the weekly email.
+  Redeploy after changing it. Without it both jobs answer 503. See
+  [analytics.md](./analytics.md#scheduled-recipes-and-the-weekly-email).
+- `MAILING_ADDRESS` is the postal address in the footer of list emails.
+
 `src/libs/Env.ts` has the full list. `.env` and `.env.production` hold the public defaults, and
 `.env.example` covers the optional values.
 

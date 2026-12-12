@@ -38,6 +38,8 @@ export type RecipeCard = CardFace & {
   usedInCount: number
   // Has basket lines, so the card can be added to the basket
   hasBasketLines?: boolean
+  // The day a scheduled recipe goes live, YYYY-MM-DD. Set only on early-access cards.
+  publishOn?: string
   // The base recipe's published variants, each with its own builds. Variants have no card of
   // their own: they share their base recipe's spot in the grid.
   variants?: RecipeCard[]

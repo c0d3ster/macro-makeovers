@@ -2,13 +2,10 @@ import type { Resend } from 'resend'
 
 import { Env } from '@/libs/Env'
 import { logger } from '@/libs/Logger'
+import { NEWSLETTER_NAME } from '@/libs/newsletter/newsletterName'
 import { getBaseUrl } from '@/utils/Env'
+import { escapeHtml } from '@/utils/escapeHtml'
 
-const AMP_RE = /&/g
-const LT_RE = /</g
-const GT_RE = />/g
-const QUOT_RE = /"/g
-const APOS_RE = /'/g
 const NL_RE = /\n/g
 
 // Sent through Resend from the verified macromakeovers.com domain
@@ -32,6 +29,7 @@ const listFooter = (unsubscribeUrl: string): string => `
   <p style="color:#777;font-size:12px;margin-top:32px">
     You get this because you signed up at macromakeovers.com.
     <a href="${unsubscribeUrl}">Unsubscribe</a>
+    ${Env.MAILING_ADDRESS ? `<br>${escapeHtml(Env.MAILING_ADDRESS)}` : ''}
   </p>
 `
 
@@ -43,16 +41,9 @@ const listHeaders = (unsubscribeUrl: string): Record<string, string> => ({
 export class EmailService {
   constructor(private resend: Resend | null) {}
 
-  /**
-   * Escape HTML to prevent XSS attacks
-   */
-  private escapeHtml(text: string): string {
-    return text
-      .replace(AMP_RE, '&amp;')
-      .replace(LT_RE, '&lt;')
-      .replace(GT_RE, '&gt;')
-      .replace(QUOT_RE, '&quot;')
-      .replace(APOS_RE, '&#039;')
+  // False without a Resend key, when nothing can be sent
+  get isConfigured(): boolean {
+    return this.resend !== null
   }
 
   /**
@@ -71,10 +62,10 @@ export class EmailService {
     }
 
     const recipeLine = recipeUrl
-      ? `<p><strong>Recipe:</strong> <a href="${this.escapeHtml(recipeUrl)}">${this.escapeHtml(recipeUrl)}</a></p>`
+      ? `<p><strong>Recipe:</strong> <a href="${escapeHtml(recipeUrl)}">${escapeHtml(recipeUrl)}</a></p>`
       : ''
     const detailsBlock = details
-      ? `<p><strong>Details:</strong></p><p>${this.escapeHtml(details).replace(NL_RE, '<br>')}</p>`
+      ? `<p><strong>Details:</strong></p><p>${escapeHtml(details).replace(NL_RE, '<br>')}</p>`
       : ''
 
     // Resend reports failures in the result instead of throwing
@@ -85,8 +76,8 @@ export class EmailService {
       subject: `Makeover idea: ${dish.replace(NL_RE, ' ')}`,
       html: `
         <h2>New makeover idea</h2>
-        <p><strong>From:</strong> ${this.escapeHtml(name)} (${this.escapeHtml(email)})</p>
-        <p><strong>Dish:</strong> ${this.escapeHtml(dish)}</p>
+        <p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+        <p><strong>Dish:</strong> ${escapeHtml(dish)}</p>
         ${recipeLine}
         ${detailsBlock}
       `,
@@ -121,11 +112,11 @@ export class EmailService {
 
     await this.send({
       to,
-      subject: 'Confirm your Macro Makeovers sign-up',
+      subject: `Confirm your ${NEWSLETTER_NAME} sign-up`,
       unsubscribeUrl,
       html: `
         <h2>One more step</h2>
-        <p>Confirm your address and you'll get one macro-friendly makeover a week, with the
+        <p>Confirm your address and you'll get ${NEWSLETTER_NAME}: new macro-friendly recipes, with the
         calories, carbs, fat, and protein for every serving.</p>
         <p><a href="${confirmUrl}"><strong>Confirm my email</strong></a></p>
         <p>Didn't sign up? Ignore this and nothing more will arrive.</p>
@@ -145,7 +136,7 @@ export class EmailService {
     const site = getBaseUrl()
     await this.send({
       to,
-      subject: 'Welcome to Macro Makeovers',
+      subject: `Welcome to ${NEWSLETTER_NAME}`,
       unsubscribeUrl,
       html: `
         <h2>You're in</h2>
@@ -157,7 +148,7 @@ export class EmailService {
           <li><a href="${site}/guides/nutrition">The nutrition guide</a>: protein targets and the ratio for each goal</li>
           <li><a href="${site}/basket">The basket</a>: add a few recipes and see what buying them together saves</li>
         </ul>
-        <p>A new makeover lands in your inbox each week. Reply any time, this address reaches a person.</p>
+        <p>${NEWSLETTER_NAME} arrives on Mondays when there's a new recipe. Reply any time, this address reaches a person.</p>
       `,
     })
   }
@@ -183,6 +174,28 @@ export class EmailService {
     logger.info('List email sent', { subject })
   }
 
+  // One list email to many people, each with their own unsubscribe link. Resend accepts the whole
+  // batch or none of it, and ignores a repeat of the same key for 24 hours. Throws on a refusal.
+  async sendListBatch(
+    recipients: SubscriberEmail[],
+    { subject, html }: { subject: string; html: string },
+    idempotencyKey: string
+  ): Promise<void> {
+    if (!this.resend) throw new Error('Resend is not configured')
+    const { error } = await this.resend.batch.send(
+      recipients.map(({ to, unsubscribeUrl }) => ({
+        from: FROM_ADDRESS,
+        to,
+        subject,
+        html: `${html}${listFooter(unsubscribeUrl)}`,
+        headers: listHeaders(unsubscribeUrl),
+      })),
+      { idempotencyKey }
+    )
+    if (error) throw new Error(`Resend refused the batch: ${error.message}`)
+    logger.info('List batch sent', { subject, count: recipients.length })
+  }
+
   // Subscription emails (welcome, payment failed, cancellation). The webhook logs a failure and
   // carries on, so a send problem never makes Stripe retry an event.
   async sendBillingEmail(to: string, email: BillingEmailContent): Promise<void> {
@@ -194,10 +207,10 @@ export class EmailService {
     }
 
     const paragraphs = email.paragraphs
-      .map((text) => `<p>${this.escapeHtml(text)}</p>`)
+      .map((text) => `<p>${escapeHtml(text)}</p>`)
       .join('')
     const link = email.link
-      ? `<p><a href="${this.escapeHtml(email.link.href)}">${this.escapeHtml(email.link.label)}</a></p>`
+      ? `<p><a href="${escapeHtml(email.link.href)}">${escapeHtml(email.link.label)}</a></p>`
       : ''
 
     const { error } = await this.resend.emails.send({

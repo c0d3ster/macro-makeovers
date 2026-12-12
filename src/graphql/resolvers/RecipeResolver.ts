@@ -77,6 +77,35 @@ export class RecipeResolver {
     return toAdminRecipe(recipe)
   }
 
+  @Mutation(() => AdminRecipe, {
+    description:
+      'Sets the day a draft goes live, or clears it when publishOn is null. Owner only.',
+  })
+  async scheduleRecipe(
+    @Arg('id', () => ID) id: string,
+    @Arg('publishOn', () => String, {
+      nullable: true,
+      description: 'YYYY-MM-DD in US Eastern time, tomorrow or later',
+    })
+    publishOn: string | null | undefined,
+    @Ctx() ctx: GraphQLContext
+  ): Promise<AdminRecipe> {
+    await requireOwner(ctx, 'schedule recipes')
+
+    const result = await this.recipeService.scheduleRecipe(id, publishOn ?? null)
+    if (result.status === 'invalid_date') {
+      throw new GraphQLError('Pick a day from tomorrow on.', {
+        extensions: { code: 'BAD_USER_INPUT' },
+      })
+    }
+    if (result.status === 'not_draft') {
+      throw new GraphQLError('Only a saved draft can be scheduled.', {
+        extensions: { code: 'BAD_USER_INPUT' },
+      })
+    }
+    return toAdminRecipe(result.recipe)
+  }
+
   @Mutation(() => ID, {
     description:
       'Deletes a recipe with its revision history. Refused while other recipes are variants of it. Owner only.',

@@ -12,7 +12,11 @@ type ConfirmDialogProps = {
   confirmLabel: string
   pendingLabel: string
   isPending: boolean
+  // False for a safe action, which keeps the normal button
+  isDanger?: boolean
   error?: string
+  // More buttons between Cancel and the main action
+  extraActions?: ReactNode
   onConfirm: () => void
   onCancel: () => void
 }
@@ -29,7 +33,9 @@ export const ConfirmDialog = ({
   confirmLabel,
   pendingLabel,
   isPending,
+  isDanger = true,
   error,
+  extraActions,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): ReactElement => {
@@ -68,11 +74,12 @@ export const ConfirmDialog = ({
         <Button size='sm' variant='outline' disabled={isPending} onClick={onCancel}>
           Cancel
         </Button>
+        {extraActions}
         <Button
           size='sm'
           disabled={isPending}
           onClick={onConfirm}
-          className={DANGER}
+          className={isDanger ? DANGER : ''}
         >
           {isPending ? pendingLabel : confirmLabel}
         </Button>

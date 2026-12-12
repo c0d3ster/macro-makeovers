@@ -3,6 +3,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -46,6 +47,8 @@ export const recipes = pgTable('recipes', {
   // 1 to 5. Null means not spicy.
   spiceLevel: smallint('spice_level'),
   status: recipeStatusEnum('status').notNull().default('draft'),
+  // The day a draft goes live (US Eastern). Null once published, enforced by a check constraint.
+  publishOn: date('publish_on', { mode: 'string' }),
   access: recipeAccessEnum('access').notNull().default('free'),
   // What the dish is on a menu. A build can override it.
   course: recipeCourseEnum('course').notNull().default('main'),

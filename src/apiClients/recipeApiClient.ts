@@ -9,6 +9,7 @@ import {
   PublishStatus,
   useDeleteRecipeMutation,
   useImportRecipeMutation,
+  useScheduleRecipeMutation,
   useSetRecipeStatusMutation,
 } from '@/graphql/generated/graphql'
 
@@ -58,6 +59,16 @@ export const SET_RECIPE_STATUS = gql`
       id
       slug
       status
+    }
+  }
+`
+
+export const SCHEDULE_RECIPE = gql`
+  mutation ScheduleRecipe($id: ID!, $publishOn: String) {
+    scheduleRecipe(id: $id, publishOn: $publishOn) {
+      id
+      status
+      publishOn
     }
   }
 `
@@ -192,6 +203,18 @@ export const useDeleteRecipe = (): ((id: string) => Promise<void>) => {
 
   return async (id) => {
     await deleteRecipe({ variables: { id } })
+  }
+}
+
+// Sets the day a draft goes live, or clears it with null. Throws when the server refuses.
+export const useScheduleRecipe = (): ((
+  id: string,
+  publishOn: string | null
+) => Promise<void>) => {
+  const [scheduleRecipe] = useScheduleRecipeMutation()
+
+  return async (id, publishOn) => {
+    await scheduleRecipe({ variables: { id, publishOn } })
   }
 }
 

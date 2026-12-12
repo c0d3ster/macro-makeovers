@@ -34,6 +34,130 @@ export type Database = {
   }
   public: {
     Tables: {
+      basket_item_grocer_products: {
+        Row: {
+          grocer: string
+          item_key: string
+          pack_quantity: number | null
+          product_id: string | null
+          search_term: string | null
+          size_product_ids: Json | null
+          substitute: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          grocer: string
+          item_key: string
+          pack_quantity?: number | null
+          product_id?: string | null
+          search_term?: string | null
+          size_product_ids?: Json | null
+          substitute?: string | null
+          updated_at?: string
+        }
+        Update: {
+          grocer?: string
+          item_key?: string
+          pack_quantity?: number | null
+          product_id?: string | null
+          search_term?: string | null
+          size_product_ids?: Json | null
+          substitute?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'basket_item_grocer_products_item_key_fkey'
+            columns: ['item_key']
+            isOneToOne: false
+            referencedRelation: 'basket_items'
+            referencedColumns: ['key']
+          },
+        ]
+      }
+      basket_item_sizes: {
+        Row: {
+          item_key: string
+          pack: string
+          pack_quantity: number
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          item_key: string
+          pack: string
+          pack_quantity: number
+          price: number
+        }
+        Update: {
+          item_key?: string
+          pack?: string
+          pack_quantity?: number
+          price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'basket_item_sizes_item_key_fkey'
+            columns: ['item_key']
+            isOneToOne: false
+            referencedRelation: 'basket_items'
+            referencedColumns: ['key']
+          },
+        ]
+      }
+      basket_items: {
+        Row: {
+          is_estimate: boolean
+          key: string
+          name: string
+          pack: string
+          pack_quantity: number
+          pantry: boolean
+          perishable: boolean
+          price: number
+          price_source: string | null
+          priced_on: string
+          search_term: string | null
+          section: Database['public']['Enums']['store_section']
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          is_estimate?: boolean
+          key: string
+          name: string
+          pack: string
+          pack_quantity: number
+          pantry?: boolean
+          perishable?: boolean
+          price: number
+          price_source?: string | null
+          priced_on: string
+          search_term?: string | null
+          section: Database['public']['Enums']['store_section']
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          is_estimate?: boolean
+          key?: string
+          name?: string
+          pack?: string
+          pack_quantity?: number
+          pantry?: boolean
+          perishable?: boolean
+          price?: number
+          price_source?: string | null
+          priced_on?: string
+          search_term?: string | null
+          section?: Database['public']['Enums']['store_section']
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cart_handoffs: {
         Row: {
           created_at: string
@@ -226,6 +350,170 @@ export type Database = {
             isOneToOne: true
             referencedRelation: 'users'
             referencedColumns: ['id']
+          },
+        ]
+      }
+      newsletter_deliveries: {
+        Row: {
+          issue_id: string
+          sent_at: string
+          subscriber_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          issue_id: string
+          sent_at?: string
+          subscriber_id: string
+        }
+        Update: {
+          issue_id?: string
+          sent_at?: string
+          subscriber_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'newsletter_deliveries_issue_id_fkey'
+            columns: ['issue_id']
+            isOneToOne: false
+            referencedRelation: 'newsletter_issues'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'newsletter_deliveries_subscriber_id_fkey'
+            columns: ['subscriber_id']
+            isOneToOne: false
+            referencedRelation: 'email_subscribers'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      newsletter_issues: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          issue_date: string
+          locked_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          issue_date: string
+          locked_until?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          issue_date?: string
+          locked_until?: string | null
+        }
+        Relationships: []
+      }
+      newsletter_recipes: {
+        Row: {
+          issue_id: string | null
+          recipe_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          issue_id?: string | null
+          recipe_id: string
+        }
+        Update: {
+          issue_id?: string | null
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'newsletter_recipes_issue_id_fkey'
+            columns: ['issue_id']
+            isOneToOne: false
+            referencedRelation: 'newsletter_issues'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'newsletter_recipes_recipe_id_fkey'
+            columns: ['recipe_id']
+            isOneToOne: true
+            referencedRelation: 'recipes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      recipe_basket_lines: {
+        Row: {
+          item_key: string
+          position: number
+          quantity: number
+          recipe_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_key: string
+          position?: number
+          quantity: number
+          recipe_id: string
+        }
+        Update: {
+          item_key?: string
+          position?: number
+          quantity?: number
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'recipe_basket_lines_item_key_fkey'
+            columns: ['item_key']
+            isOneToOne: false
+            referencedRelation: 'basket_items'
+            referencedColumns: ['key']
+          },
+          {
+            foreignKeyName: 'recipe_basket_lines_recipe_id_fkey'
+            columns: ['recipe_id']
+            isOneToOne: false
+            referencedRelation: 'recipes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      recipe_build_basket_lines: {
+        Row: {
+          build_id: string
+          item_key: string
+          position: number
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          build_id: string
+          item_key: string
+          position?: number
+          quantity: number
+        }
+        Update: {
+          build_id?: string
+          item_key?: string
+          position?: number
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'recipe_build_basket_lines_build_id_fkey'
+            columns: ['build_id']
+            isOneToOne: false
+            referencedRelation: 'recipe_builds'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'recipe_build_basket_lines_item_key_fkey'
+            columns: ['item_key']
+            isOneToOne: false
+            referencedRelation: 'basket_items'
+            referencedColumns: ['key']
           },
         ]
       }
@@ -526,6 +814,7 @@ export type Database = {
           image_url: string | null
           makes: string | null
           prep_minutes: number
+          publish_on: string | null
           search: unknown
           serving_size: string | null
           servings: number
@@ -550,6 +839,7 @@ export type Database = {
           image_url?: string | null
           makes?: string | null
           prep_minutes: number
+          publish_on?: string | null
           search?: never
           serving_size?: string | null
           servings: number
@@ -573,6 +863,7 @@ export type Database = {
           image_url?: string | null
           makes?: string | null
           prep_minutes?: number
+          publish_on?: string | null
           search?: never
           serving_size?: string | null
           servings?: number
@@ -799,6 +1090,8 @@ export type Database = {
       recipe_course: 'breakfast' | 'appetizer' | 'main' | 'side' | 'sauce'
       recipe_status: 'draft' | 'published'
       step_phase: 'prep' | 'cook'
+      store_section:
+        'produce' | 'meat' | 'dairy' | 'bakery' | 'frozen' | 'pantry' | 'spices'
       subscription_source: 'stripe' | 'partner'
       subscription_status:
         | 'incomplete'
@@ -952,6 +1245,15 @@ export const Constants = {
       recipe_course: ['breakfast', 'appetizer', 'main', 'side', 'sauce'],
       recipe_status: ['draft', 'published'],
       step_phase: ['prep', 'cook'],
+      store_section: [
+        'produce',
+        'meat',
+        'dairy',
+        'bakery',
+        'frozen',
+        'pantry',
+        'spices',
+      ],
       subscription_source: ['stripe', 'partner'],
       subscription_status: [
         'incomplete',

@@ -17,7 +17,6 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** Any JSON value */
   JSON: { input: any; output: any; }
 };
 
@@ -25,6 +24,8 @@ export type Scalars = {
 export type AdminRecipe = {
   readonly __typename?: 'AdminRecipe';
   readonly id: Scalars['ID']['output'];
+  /** The day a scheduled draft goes live, YYYY-MM-DD in US Eastern time */
+  readonly publishOn?: Maybe<Scalars['String']['output']>;
   readonly slug: Scalars['String']['output'];
   /** draft or published */
   readonly status: Scalars['String']['output'];
@@ -199,6 +200,8 @@ export type Mutation = {
   readonly openBillingPortal: Scalars['String']['output'];
   /** Adds or replaces basket price items by key, and lists the recipe costs that move. dryRun checks without writing. Owner only. */
   readonly saveBasketItems: SaveBasketItemsResult;
+  /** Sets the day a draft goes live, or clears it when publishOn is null. Owner only. */
+  readonly scheduleRecipe: AdminRecipe;
   readonly sendBasketToGrocer: GroceryHandoff;
   /** Publishes or unpublishes a recipe. Owner only. */
   readonly setRecipeStatus: AdminRecipe;
@@ -233,6 +236,12 @@ export type MutationImportRecipeArgs = {
 export type MutationSaveBasketItemsArgs = {
   dryRun?: Scalars['Boolean']['input'];
   items: Scalars['JSON']['input'];
+};
+
+
+export type MutationScheduleRecipeArgs = {
+  id: Scalars['ID']['input'];
+  publishOn?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -504,6 +513,14 @@ export type SetRecipeStatusMutationVariables = Exact<{
 
 
 export type SetRecipeStatusMutation = { readonly __typename?: 'Mutation', readonly setRecipeStatus: { readonly __typename?: 'AdminRecipe', readonly id: string, readonly slug: string, readonly status: string } };
+
+export type ScheduleRecipeMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+  publishOn?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type ScheduleRecipeMutation = { readonly __typename?: 'Mutation', readonly scheduleRecipe: { readonly __typename?: 'AdminRecipe', readonly id: string, readonly status: string, readonly publishOn?: string | null } };
 
 export type DeleteRecipeMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -1042,6 +1059,39 @@ export function useSetRecipeStatusMutation(baseOptions?: ApolloReactHooks.Mutati
         return ApolloReactHooks.useMutation<SetRecipeStatusMutation, SetRecipeStatusMutationVariables>(SetRecipeStatusDocument, options);
       }
 export type SetRecipeStatusMutationHookResult = ReturnType<typeof useSetRecipeStatusMutation>;
+export const ScheduleRecipeDocument = gql`
+    mutation ScheduleRecipe($id: ID!, $publishOn: String) {
+  scheduleRecipe(id: $id, publishOn: $publishOn) {
+    id
+    status
+    publishOn
+  }
+}
+    `;
+
+/**
+ * __useScheduleRecipeMutation__
+ *
+ * To run a mutation, you first call `useScheduleRecipeMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useScheduleRecipeMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [scheduleRecipeMutation, { data, loading, error }] = useScheduleRecipeMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      publishOn: // value for 'publishOn'
+ *   },
+ * });
+ */
+export function useScheduleRecipeMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<ScheduleRecipeMutation, ScheduleRecipeMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<ScheduleRecipeMutation, ScheduleRecipeMutationVariables>(ScheduleRecipeDocument, options);
+      }
+export type ScheduleRecipeMutationHookResult = ReturnType<typeof useScheduleRecipeMutation>;
 export const DeleteRecipeDocument = gql`
     mutation DeleteRecipe($id: ID!) {
   deleteRecipe(id: $id)

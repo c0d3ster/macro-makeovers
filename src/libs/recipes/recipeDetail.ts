@@ -87,6 +87,8 @@ export type RecipeDetail = {
   tags: string[]
   // Has basket lines, so the page offers "Add to basket"
   hasBasketLines?: boolean
+  // The day a scheduled draft goes live, YYYY-MM-DD. Set only before launch.
+  publishOn?: string
   // Every build in table order
   builds: RecipeBuild[]
   // The build the page leads with

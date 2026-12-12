@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import type { BasketItemRecord } from '@/libs/basket/BasketRepository'
 import type { RecipeDetail, RecipeStatus } from '@/libs/recipes'
 import type { AdminRecipe } from '@/libs/recipes/RecipeRepository'
+import type { PublishSchedule } from '@/services/RecipeService'
 import type { RecipeImportInput } from '@/validations'
 
 import { logger } from '@/libs/Logger'
@@ -53,6 +54,20 @@ export const loadEditableRecipe = async (
     imageUrl: editable.imageUrl,
     buildImages: editable.buildImages,
     recipe: editable.recipe as RecipeImportInput,
+  }
+}
+
+// When a draft goes live, and the next open week to suggest. Undefined when it can't be loaded, so
+// the editor still opens without scheduling.
+export const loadPublishSchedule = async (
+  id: string
+): Promise<PublishSchedule | undefined> => {
+  await requireOwner()
+  try {
+    return await services.recipeService.getPublishSchedule(id)
+  } catch (error) {
+    logger.error('Could not load the publish schedule', { id, error })
+    return undefined
   }
 }
 

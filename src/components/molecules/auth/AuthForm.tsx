@@ -15,9 +15,11 @@ import {
   track,
 } from '@/libs/analytics'
 import { logger } from '@/libs/Logger'
+import { NEWSLETTER_NAME } from '@/libs/newsletter/newsletterName'
 import { createClient } from '@/libs/supabase/client'
 import { Toast } from '@/libs/Toast'
 import { getSafeRedirectPath } from '@/utils/Redirect'
+import { WEEKLY_MAKEOVER_PARAM } from '@/utils/weeklyMakeoverParam'
 import { authFormSchema } from '@/validations'
 
 type AuthMode = 'sign-in' | 'sign-up'
@@ -43,13 +45,19 @@ export const AuthForm = ({ next }: AuthFormProps) => {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<AuthFormData>({
     resolver: zodResolver(authFormSchema),
     mode: 'onBlur',
+    defaultValues: { weeklyMakeover: true },
   })
 
-  const onSubmit = async ({ email, password }: AuthFormData): Promise<void> => {
+  const onSubmit = async ({
+    email,
+    password,
+    weeklyMakeover,
+  }: AuthFormData): Promise<void> => {
     setIsSubmitting(true)
     const supabase = createClient()
 
@@ -63,8 +71,10 @@ export const AuthForm = ({ next }: AuthFormProps) => {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`,
-            // The profile trigger copies these onto the user row
+            // The profile trigger copies the source onto the user row. Confirming the account
+            // adds the address to the email list when weekly_makeover is true.
             data: {
+              weekly_makeover: weeklyMakeover,
               signup_source: source.source,
               signup_medium: source.medium,
               signup_campaign: source.campaign,
@@ -85,6 +95,9 @@ export const AuthForm = ({ next }: AuthFormProps) => {
             medium: source.medium,
             campaign: source.campaign,
           })
+          if (weeklyMakeover) {
+            track('email_subscribe', { path: window.location.pathname })
+          }
         }
         // With email confirmation on, there is no session until the link is clicked
         if (!data.session) {
@@ -112,11 +125,15 @@ export const AuthForm = ({ next }: AuthFormProps) => {
     }
   }
 
+  // Google has one button for both, so a new account joins the list unless the box was unchecked.
+  // The callback adds it, since Google sign-ups carry no metadata of ours.
   const signInWithGoogle = async (): Promise<void> => {
+    const callback = new URLSearchParams({ next: redirectPath })
+    if (!getValues('weeklyMakeover')) callback.set(WEEKLY_MAKEOVER_PARAM, '0')
     const { error } = await createClient().auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`,
+        redirectTo: `${window.location.origin}/auth/callback?${callback.toString()}`,
       },
     })
     // On success the browser navigates to Google, so only errors land here
@@ -128,6 +145,24 @@ export const AuthForm = ({ next }: AuthFormProps) => {
       <h1 className='mb-6 text-center text-2xl font-bold text-text'>
         {isSignUp ? 'Create your account' : 'Sign in'}
       </h1>
+
+      {isSignUp && (
+        <label className='mb-6 flex items-start gap-3 text-sm text-text-muted'>
+          <input
+            {...register('weeklyMakeover')}
+            type='checkbox'
+            className='mt-0.5 size-4 shrink-0 accent-primary'
+          />
+          <span>
+            <span className='font-medium text-text'>
+              Send me {NEWSLETTER_NAME}
+            </span>
+            <span className='block'>
+              New recipes by email, at most once a week. Unsubscribe any time.
+            </span>
+          </span>
+        </label>
+      )}
 
       <button
         type='button'
@@ -195,6 +230,7 @@ export const AuthForm = ({ next }: AuthFormProps) => {
             )}
           </div>
         </div>
+
 
         <Button type='submit' disabled={isSubmitting} className='w-full'>
           {isSubmitting ? 'Please wait...' : isSignUp ? 'Sign up' : 'Sign in'}

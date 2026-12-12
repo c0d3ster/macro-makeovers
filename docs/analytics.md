@@ -52,7 +52,7 @@ browser may close before a redirect lands.
 | `basket_add` | `slug`, `build`, `placement` (`recipe_page` or `card`) | `AddToBasketButton` |
 | `basket_remove` | `slug`, `placement` | `AddToBasketButton` |
 | `bundle_add` | `slugs` (comma-joined) | `AddBundleButton` on the home page |
-| `email_subscribe` | `path` | `EmailSignup` form |
+| `email_subscribe` | `path` | `EmailSignup` form, and `AuthForm` when the Weekly Makeover box is checked |
 | `email_confirmed` | none | `/subscribe/confirm` page |
 
 ## Traffic source
@@ -76,13 +76,19 @@ select signup_source, signup_medium, count(*) from public.users
 where signup_source is not null group by 1, 2 order by 3 desc;
 ```
 
-## Email list
+## Email list (The Weekly Makeover)
 
 - Form: `EmailSignup` on every recipe page and the home page. Writes go through the
   `subscribeToEmails` GraphQL mutation.
 - Double opt-in: a new address is `pending` and gets a confirmation link
   (`/subscribe/confirm?token=`). Confirming sends the welcome email from
   `hello@macromakeovers.com` through Resend.
+- The sign-up form has a Weekly Makeover box above "Continue with Google", checked by default.
+  Confirming an email account adds the address as `confirmed` (the `handle_weekly_makeover_signup`
+  trigger), with no second confirmation or welcome email. A new Google account joins in
+  `/auth/callback` unless the box was unchecked (`weekly_makeover=0` on the callback), including
+  accounts made from the sign-in form, since Google has one button for both. Someone who
+  unsubscribed before stays off.
 - Every list email carries an unsubscribe link (`/unsubscribe?token=`) and a
   `List-Unsubscribe` header.
 - Both links act in the browser, not on the GET, so mail scanners that prefetch links cannot
@@ -90,11 +96,21 @@ where signup_source is not null group by 1, 2 order by 3 desc;
 - The answer to the form is the same whether or not an address is on the list. A pending
   address gets at most one confirmation every 5 minutes, and a hidden honeypot field catches
   simple bots.
-- `public.email_subscribers` has RLS on and no policies, so only the server reads it. Confirmed
-  subscribers for the weekly send:
+- `public.email_subscribers` has RLS on and no policies, so only the server reads it.
 
-```sql
-select email, token from public.email_subscribers where status = 'confirmed';
-```
+## Scheduled recipes and the weekly email
 
-Build each weekly email's unsubscribe link from the row's token.
+- In the editor, a draft's **Publish** opens a calendar with the other scheduled recipes on it and
+  picks the day it goes live (`recipes.publish_on`, US Eastern). It starts on the next Monday with
+  no recipe in its week, so drafts line up one a week. **Publish now** skips the schedule.
+- A scheduled recipe opens at its normal link (`/recipes/<slug>`) right away, marked as an early
+  look and kept out of search engines. Paid members and the owner also see it in the recipe grid,
+  tag pages and search for the 7 days before it goes live (`EARLY_ACCESS_DAYS`).
+- `vercel.json` runs two jobs a day, in UTC. `/api/cron/publish-recipes` (11:00, 6 or 7am Eastern)
+  publishes what is due. `/api/cron/weekly-makeover` (14:00, 9 or 10am Eastern) publishes anything
+  missed, then sends the email. On Vercel's Hobby plan each can start up to 59 minutes late.
+- Monday's email has every recipe published since the last one, scheduled or not. With nothing new,
+  no email goes out that week.
+- A failed or unfinished send picks up the next day with whoever is left
+  (`newsletter_deliveries`). If Monday's job never ran, Tuesday's sends it.
+- Both jobs need `CRON_SECRET`, and the email needs `RESEND_API_KEY`.
