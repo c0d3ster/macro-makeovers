@@ -185,7 +185,7 @@ Print:
 
 1. Print is free and works signed out. It covers one recipe, so it does not compete with the Fit book download.
 2. The PDF is generated on the server from a route such as `/recipes/[slug]/pdf?build=&servings=`, with `@react-pdf/renderer` and a QR code from the `qrcode` package, so it works on Vercel without a headless browser. The book build's Playwright and pandoc pipeline stays a local script. Responses are cached per recipe, build, and servings, and revalidated by the recipe's tag when it changes.
-3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the site name. The basket and the makeover vs traditional table stay off the PDF.
+3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the Macro Makeovers logo (`public/logo.png`) in the header. The logo stays at a fixed size through every fitting step. The basket and the makeover vs traditional table stay off the PDF.
 4. Fit one page by trying denser layouts in order and measuring each (render, check the page count). The photo and as many notes as possible always make it, and type never drops below a readable floor, since the page gets read at arm's length while cooking:
    1. Default layout: two columns (ingredients beside steps), steps and ingredients at 11 pt.
    2. Tighter spacing and margins.
