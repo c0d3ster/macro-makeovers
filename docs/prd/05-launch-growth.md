@@ -185,8 +185,8 @@ Print:
 
 1. Print is free and works signed out. It covers one recipe, so it does not compete with the Fit book download.
 2. The PDF is generated on the server from a route such as `/recipes/[slug]/pdf?build=&servings=`, with `@react-pdf/renderer` and a QR code from the `qrcode` package, so it works on Vercel without a headless browser. The book build's Playwright and pandoc pipeline stays a local script. Responses are cached per recipe, build, and servings, and revalidated by the recipe's tag when it changes.
-3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the site name. Notes, the basket, and the makeover vs traditional table stay off the PDF.
-4. Fit one page by layout, not by shrinking type: two columns (ingredients beside steps), a smaller photo, and body text no smaller than 10 pt. If a recipe still does not fit, drop the photo first, then let it run to a second page rather than cutting content. Check every published recipe in a test so a long one does not silently overflow.
+3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the site name. The basket and the makeover vs traditional table stay off the PDF.
+4. Fit one page by layout, not by shrinking type: two columns (ingredients beside steps), a smaller photo, and body text no smaller than 10 pt. If a recipe still does not fit, drop the photo first, then let it run to a second page rather than cutting content. Notes fill whatever space is left on the page, in the order the recipe lists them, as whole notes only (never cut mid-note), so they never push a recipe onto a second page. Check every published recipe in a test so a long one does not silently overflow.
 5. The QR code encodes the canonical URL with UTM tags (for example `utm_source=print`) so scans show up in the funnel. Use a medium error-correction level and print it at least 1 inch square so phones read it from paper.
 6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf`. Send a print funnel event when the button is used.
 
@@ -222,7 +222,7 @@ Favorites and reviews:
 ### Phase 2 tasks
 
 1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
-2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and a test that every published recipe fits one page or falls back as described.
+2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and notes filling the leftover space, and a test that every published recipe fits one page or falls back as described.
 3. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
 4. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
 5. Favorites browse filter on `/recipes` and the favorites list on the account page.
