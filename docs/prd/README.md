@@ -52,7 +52,7 @@ Three plans: Free, Fit, and Studio. This table is the source of truth for which 
 
 ## Order
 
-1. **Now, in parallel:** PRD 02 phase 3 (account basket), PRD 03 phases 1 and 2, and the recipe action row with Share (PRD 05 phase 2 task 1). None block each other.
+1. **Now, in parallel:** PRD 02 phase 3 (account basket), PRD 03 phases 1 and 2, and the recipe action row with Share and Print (PRD 05 phase 2 tasks 1 and 2). None block each other.
 2. **Then:** PRD 03 phase 3 (meal planner), which needs PRD 03 phases 1 and 2 and the basket. PRD 02 phase 4 goes live as each grocer is approved.
 3. **Launch:** PRD 05 phase 1 once its gates are met: PRD 01 phase 1, the basket, at least one Fit feature beyond the book, and 25 recipes.
 4. **After launch:** the rest of PRD 05 phase 2 (favorites), PRD 02 phase 5, PRD 03 phase 4.

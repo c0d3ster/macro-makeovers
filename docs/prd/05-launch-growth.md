@@ -7,7 +7,7 @@
 | Phase | What | Status |
 | --- | --- | --- |
 | 1 | Launch and advertising | In progress. Email capture and most funnel events are built ([docs/analytics.md](../analytics.md)) |
-| 2 | Recipe actions and favorites | Not started. Share can ship before launch |
+| 2 | Recipe actions and favorites | Not started. Share and Print can ship before launch |
 | 3 | Reviews | Later, once there is traffic |
 
 ## Problem
@@ -139,7 +139,7 @@ Built with Vercel Analytics custom events. The event list, where each is sent, a
 
 ## Phases 2 and 3: Recipe actions, favorites, and reviews
 
-**Status:** Not started. Phase 2 builds the recipe action row with Share, then adds favorites to it, since neither has a cold start. Share has no dependencies and helps launch traffic, so it can ship before launch. Reviews (phase 3) wait for traffic.
+**Status:** Not started. Phase 2 builds the recipe action row with Share, then adds favorites to it, since neither has a cold start. Share and Print have no dependencies and help launch traffic, so they can ship before launch. Reviews (phase 3) wait for traffic.
 
 ### Goal
 
@@ -149,8 +149,9 @@ Every recipe page has one action row where visitors share the recipe, and signed
 
 **In**
 
-- Recipe action row: one row under the recipe title and macro summary, with a compact copy after the method, since people decide to share or save when the photo hooks them and again after cooking. It holds Share now, and the favorite heart and rating summary as those ship. A slot whose feature is not built yet renders nothing.
+- Recipe action row: one row under the recipe title and macro summary, with a compact copy after the method, since people decide to share or save when the photo hooks them and again after cooking. It holds Share and Print now, and the favorite heart and rating summary as those ship. A slot whose feature is not built yet renders nothing.
 - Share: the native share sheet (`navigator.share`) where the browser has it, and copy link with a "Link copied" confirmation where it does not. It shares the page's canonical URL, and the draft URL on draft pages (`/recipes/drafts/[slug]`) so beta testers can pass drafts along. Link previews use the existing per-recipe share image (`recipes/[slug]/opengraph-image.tsx`).
+- Print: a button that downloads a one-page PDF of the recipe with a QR code linking back to its page, so a printed copy on the fridge or counter leads back to the site. It prints the build and servings currently selected on the page, and on draft pages the QR code points at the draft URL.
 - Favorites: a heart on the recipe card and recipe page, a "Favorites" filter on `/recipes`, and a favorites list on the account page.
 - Star rating (1 to 5) and optional text review per member per recipe, editable and deletable by the author.
 - Rating summary on the recipe card and in the recipe action row, for example "★ 4.8 (12)", linking to the reviews section.
@@ -168,6 +169,7 @@ Every recipe page has one action row where visitors share the recipe, and signed
 - Public view counts. Low early numbers work against the page, and counting each view means a database write per visit. Views are tracked privately through the recipe view event ([docs/analytics.md](../analytics.md)).
 - Public favorite counts, for now.
 - Per-network share buttons (Facebook, X, Pinterest). The native share sheet covers them on phones.
+- Printing several recipes at once. The full book download (PRD 01 phase 1, Fit) covers that.
 
 ### Requirements
 
@@ -178,6 +180,15 @@ Action row and share:
 3. If the share sheet is dismissed or `navigator.share` throws, do nothing. Fall back to copy link only when the API is missing.
 4. Send a share funnel event with the method (native or copy) so shares show up next to the other funnel events.
 5. Buttons have accessible labels and visible focus, and the row wraps cleanly on narrow phones.
+
+Print:
+
+1. Print is free and works signed out. It covers one recipe, so it does not compete with the Fit book download.
+2. The PDF is generated on the server from a route such as `/recipes/[slug]/pdf?build=&servings=`, with `@react-pdf/renderer` and a QR code from the `qrcode` package, so it works on Vercel without a headless browser. The book build's Playwright and pandoc pipeline stays a local script. Responses are cached per recipe, build, and servings, and revalidated by the recipe's tag when it changes.
+3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the site name. Notes, the basket, and the makeover vs traditional table stay off the PDF.
+4. Fit one page by layout, not by shrinking type: two columns (ingredients beside steps), a smaller photo, and body text no smaller than 10 pt. If a recipe still does not fit, drop the photo first, then let it run to a second page rather than cutting content. Check every published recipe in a test so a long one does not silently overflow.
+5. The QR code encodes the canonical URL with UTM tags (for example `utm_source=print`) so scans show up in the funnel. Use a medium error-correction level and print it at least 1 inch square so phones read it from paper.
+6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf`. Send a print funnel event when the button is used.
 
 Favorites and reviews:
 
@@ -211,9 +222,10 @@ Favorites and reviews:
 ### Phase 2 tasks
 
 1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
-2. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
-3. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
-4. Favorites browse filter on `/recipes` and the favorites list on the account page.
+2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and a test that every published recipe fits one page or falls back as described.
+3. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
+4. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
+5. Favorites browse filter on `/recipes` and the favorites list on the account page.
 
 ### Phase 3 tasks
 
