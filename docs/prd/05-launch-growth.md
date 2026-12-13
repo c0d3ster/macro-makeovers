@@ -185,14 +185,20 @@ Print:
 
 1. Print is free and works signed out. It covers one recipe, so it does not compete with the Fit book download.
 2. The PDF is generated on the server from a route such as `/recipes/[slug]/pdf?build=&servings=`, with `@react-pdf/renderer` and a QR code from the `qrcode` package, so it works on Vercel without a headless browser. The book build's Playwright and pandoc pipeline stays a local script. Responses are cached per recipe, build, and servings, and revalidated by the recipe's tag when it changes.
-3. Letter size, one page. Contents: title, photo (small), macro summary in C/F/P order with the nutrition disclaimer, ingredients for the chosen build and servings, steps, the QR code with the short URL printed under it, and the Macro Makeovers logo (`public/logo.png`) in the header. The logo stays at a fixed size through every fitting step. The basket and the makeover vs traditional table stay off the PDF.
+3. Letter size, one page, styled like the recipe page in the light theme on a white page (cards keep the cream surface color). Reference: [recipe-print-example.png](./images/recipe-print-example.png).
+   - Header: the cream site header with the Macro Makeovers logo (`public/logo.png`) and name, and the site domain on the right. The logo stays at a fixed size through every fitting step.
+   - Hero: title and summary, calories per serving and servings, and the tinted macro cards (percent, label, grams) in C/F/P order. On the right, the course and total time, the cost, difficulty, and heat line, and the recipe photo.
+   - Body: the ingredients card for the chosen build and servings, beside the steps grouped by prep and cook with their times.
+   - Bottom band: the QR code with "Scan for the full recipe" under it, and the notes beside it as labeled cards in up to three columns.
+   - Fine print: the short URL and the nutrition disclaimer on one line at the bottom.
+   - Off the PDF: the basket, the nutrition table, the makeover vs traditional comparison, and the nutrition analysis note (it repeats the macro cards).
 4. Fit one page by trying denser layouts in order and measuring each (render, check the page count). The photo and as many notes as possible always make it, and type never drops below a readable floor, since the page gets read at arm's length while cooking:
    1. Default layout: two columns (ingredients beside steps), steps and ingredients at 11 pt.
    2. Tighter spacing and margins.
    3. Smaller type down to the floor: steps and ingredients at 10 pt, notes at 9 pt. The photo shrinks too, to no less than about 2 inches wide.
    4. Drop notes from the bottom, whole notes only (never cut mid-note). The photo stays.
    5. Only if the ingredients and steps alone do not fit at the floor, run to a second page rather than cutting content.
-   Notes print in the order the recipe lists them. Check every published recipe in a test so a long one does not silently overflow, and report which step each recipe needed.
+   Notes print in the order the recipe page shows them, skipping the nutrition analysis note. Check every published recipe in a test so a long one does not silently overflow, and report which step each recipe needed.
 5. The QR code encodes the canonical URL with UTM tags (for example `utm_source=print`) so scans show up in the funnel. Use a medium error-correction level and print it at least 1 inch square so phones read it from paper.
 6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf`. Send a print funnel event when the button is used.
 
@@ -228,7 +234,7 @@ Favorites and reviews:
 ### Phase 2 tasks
 
 1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
-2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), and a test that every published recipe fits one page or falls back as described.
+2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), the QR and notes band, and a test that every published recipe fits one page or falls back as described.
 3. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
 4. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
 5. Favorites browse filter on `/recipes` and the favorites list on the account page.
