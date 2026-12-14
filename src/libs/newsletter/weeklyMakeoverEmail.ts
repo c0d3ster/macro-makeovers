@@ -25,7 +25,7 @@ type Palette = {
   protein: string
 }
 
-export type EmailTheme = 'dark' | 'light'
+type EmailTheme = 'dark' | 'light'
 
 // The site's two themes as solid colors. Mail apps handle rgba unevenly, so the macro tints are
 // pre-mixed at the site's 35% over each card surface.
