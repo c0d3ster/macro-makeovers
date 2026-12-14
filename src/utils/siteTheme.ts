@@ -17,7 +17,7 @@ export const accountTheme = (user: User): SiteTheme | null => {
 }
 
 // A choice made on this device, as opposed to one that follows the system setting
-export const storedTheme = (): SiteTheme | null => {
+const storedTheme = (): SiteTheme | null => {
   try {
     const theme = localStorage.getItem(STORAGE_KEY)
     return isSiteTheme(theme) ? theme : null
