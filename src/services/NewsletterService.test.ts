@@ -30,7 +30,18 @@ const chili = withSingleBuild({
   proteinG: 38,
 })
 
-const reader = { id: 'sub-1', email: 'cook@example.com', token: 'token-1' }
+const reader = {
+  id: 'sub-1',
+  email: 'cook@example.com',
+  token: 'token-1',
+  theme: 'dark' as const,
+}
+const lightReader = {
+  id: 'sub-2',
+  email: 'baker@example.com',
+  token: 'token-2',
+  theme: 'light' as const,
+}
 
 const repository = {
   createIssue: vi.fn(),
@@ -76,6 +87,30 @@ describe('NewsletterService', () => {
     )
     expect(repository.recordDeliveries).toHaveBeenCalledWith('issue-1', [reader])
     expect(repository.completeIssue).toHaveBeenCalledWith('issue-1')
+  })
+
+  it('sends each reader the theme on their account', async () => {
+    repository.listRecipients
+      .mockReset()
+      .mockResolvedValueOnce([reader, lightReader])
+      .mockResolvedValue([])
+
+    await expect(setup().sendWeeklyMakeover(MONDAY)).resolves.toEqual({
+      status: 'sent',
+      sent: 2,
+    })
+
+    expect(sendListBatch).toHaveBeenCalledTimes(2)
+
+    const [darkCall, lightCall] = sendListBatch.mock.calls
+
+    expect(darkCall?.[0]).toEqual([expect.objectContaining({ to: 'cook@example.com' })])
+    expect(darkCall?.[1].html).toContain('#0c0b0a')
+    expect(lightCall?.[0]).toEqual([expect.objectContaining({ to: 'baker@example.com' })])
+    expect(lightCall?.[1].html).toContain('#f5efe3')
+    expect(darkCall?.[2]).not.toBe(lightCall?.[2])
+    expect(repository.recordDeliveries).toHaveBeenCalledWith('issue-1', [reader])
+    expect(repository.recordDeliveries).toHaveBeenCalledWith('issue-1', [lightReader])
   })
 
   it("starts Monday's issue on Tuesday when Monday was missed", async () => {

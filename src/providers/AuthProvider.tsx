@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { createClient, isSupabaseConfigured } from '@/libs/supabase/client'
+import { syncAccountTheme } from '@/utils/siteTheme'
 
 import type { AuthContextValue } from './AuthContext'
 
@@ -32,6 +33,11 @@ export const AuthProvider = ({ children }: AuthProviderProps): ReactNode => {
     } = supabase.auth.onAuthStateChange((_event, session): void => {
       setUser(session?.user ?? null)
       setIsLoaded(true)
+      // Deferred: Supabase calls made inside this callback can deadlock the client
+      if (session?.user) {
+        const signedIn = session.user
+        setTimeout(syncAccountTheme, 0, signedIn)
+      }
     })
 
     return (): void => subscription.unsubscribe()

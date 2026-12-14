@@ -4,10 +4,13 @@ import type { ReactElement } from 'react'
 
 import { useSyncExternalStore } from 'react'
 
-type Theme = 'dark' | 'light'
+import type { SiteTheme } from '@/utils/siteTheme'
+
+import { useAuth } from '@/providers'
+import { applyTheme, saveAccountTheme } from '@/utils/siteTheme'
 
 // The root layout sets data-theme before first paint, so the page is the source of truth
-const readTheme = (): Theme =>
+const readTheme = (): SiteTheme =>
   document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
 
 const subscribe = (onChange: () => void): (() => void) => {
@@ -17,15 +20,6 @@ const subscribe = (onChange: () => void): (() => void) => {
     attributeFilter: ['data-theme'],
   })
   return () => observer.disconnect()
-}
-
-const choose = (theme: Theme): void => {
-  document.documentElement.dataset.theme = theme
-  try {
-    localStorage.setItem('theme', theme)
-  } catch {
-    // Storage can be blocked. The choice still applies for this visit.
-  }
 }
 
 const SunIcon = (): ReactElement => (
@@ -60,15 +54,21 @@ const MoonIcon = (): ReactElement => (
 
 // One icon button in the header colors. The icon shows the current theme, the label the switch.
 export const ThemeToggle = (): ReactElement => {
+  const { user } = useAuth()
   const theme = useSyncExternalStore(subscribe, readTheme, () => 'dark')
-  const next: Theme = theme === 'dark' ? 'light' : 'dark'
+  const next: SiteTheme = theme === 'dark' ? 'light' : 'dark'
+
+  const choose = (): void => {
+    applyTheme(next)
+    if (user) void saveAccountTheme(next)
+  }
 
   return (
     <button
       type='button'
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
-      onClick={() => choose(next)}
+      onClick={choose}
       className='flex size-9 cursor-pointer items-center justify-center rounded-full text-header-muted transition-colors hover:text-header-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
     >
       {theme === 'dark' ? <MoonIcon /> : <SunIcon />}

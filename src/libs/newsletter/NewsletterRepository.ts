@@ -12,12 +12,19 @@ import {
   newsletterIssues,
   newsletterRecipes,
   recipes,
+  users,
 } from '@/models'
 
 // Not exported from the newsletter barrel on purpose: it pulls in the Drizzle models, which
 // client components that import the newsletter's name must not bundle.
 
-export type NewsletterRecipient = { id: string; email: string; token: string }
+export type NewsletterRecipient = {
+  id: string
+  email: string
+  token: string
+  // The theme on their account. Light only when they picked it; dark is the site's default.
+  theme: 'dark' | 'light'
+}
 
 // Longer than a run can last, so a lock only outlives a run that died
 const LOCK_MS = 10 * 60 * 1000
@@ -117,17 +124,19 @@ export class NewsletterRepository {
 
   // Confirmed subscribers who have not been sent the issue. The order is fixed, so a retry after
   // a crash asks for the same people.
-  listRecipients = (
+  listRecipients = async (
     issueId: string,
     limit: number
-  ): Promise<NewsletterRecipient[]> =>
-    this.database
+  ): Promise<NewsletterRecipient[]> => {
+    const rows = await this.database
       .select({
         id: emailSubscribers.id,
         email: emailSubscribers.email,
         token: emailSubscribers.token,
+        theme: users.theme,
       })
       .from(emailSubscribers)
+      .leftJoin(users, eq(users.id, emailSubscribers.userId))
       .where(
         and(
           eq(emailSubscribers.status, 'confirmed'),
@@ -146,6 +155,8 @@ export class NewsletterRepository {
       )
       .orderBy(asc(emailSubscribers.createdAt), asc(emailSubscribers.id))
       .limit(limit)
+    return rows.map((row) => ({ ...row, theme: row.theme === 'light' ? 'light' : 'dark' }))
+  }
 
   recordDeliveries = async (
     issueId: string,
