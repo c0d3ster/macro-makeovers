@@ -21,6 +21,8 @@ export const users = pgTable('users', {
   signupCampaign: varchar('signup_campaign', { length: 255 }),
   signupReferrer: varchar('signup_referrer', { length: 255 }),
   signupLandingPath: varchar('signup_landing_path', { length: 255 }),
+  // 'dark' or 'light' once they pick one on the site, copied from auth metadata by a trigger
+  theme: text('theme').$type<'dark' | 'light'>(),
   createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { mode: 'date' })
     .defaultNow()

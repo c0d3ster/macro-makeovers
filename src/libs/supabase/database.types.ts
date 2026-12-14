@@ -1031,6 +1031,7 @@ export type Database = {
           signup_medium: string | null
           signup_referrer: string | null
           signup_source: string | null
+          theme: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1048,6 +1049,7 @@ export type Database = {
           signup_medium?: string | null
           signup_referrer?: string | null
           signup_source?: string | null
+          theme?: string | null
           updated_at?: string
         }
         Update: {
@@ -1064,6 +1066,7 @@ export type Database = {
           signup_medium?: string | null
           signup_referrer?: string | null
           signup_source?: string | null
+          theme?: string | null
           updated_at?: string
         }
         Relationships: []

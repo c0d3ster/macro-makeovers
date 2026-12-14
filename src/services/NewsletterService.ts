@@ -15,6 +15,7 @@ import { unsubscribeUrlFor } from './EmailSubscriptionService'
 
 // Resend takes at most 100 emails in one batch
 const BATCH_SIZE = 100
+const THEMES = ['dark', 'light'] as const
 
 // Leaves room inside the route's 300 seconds. What is left goes out on the next run.
 const MAX_RUN_MS = 4 * 60 * 1000
@@ -77,7 +78,10 @@ export class NewsletterService {
       return { status: 'nothing_to_send', sent: 0 }
     }
 
-    const content = weeklyMakeoverEmail(recipes, getBaseUrl())
+    const content = {
+      dark: weeklyMakeoverEmail(recipes, getBaseUrl(), 'dark'),
+      light: weeklyMakeoverEmail(recipes, getBaseUrl(), 'light'),
+    }
     const stopAt = Date.now() + MAX_RUN_MS
     let sent = 0
 
@@ -87,16 +91,21 @@ export class NewsletterService {
         await this.repository.completeIssue(issueId)
         return { status: 'sent', sent }
       }
-      await this.emailService.sendListBatch(
-        recipients.map(({ email, token }) => ({
-          to: email,
-          unsubscribeUrl: unsubscribeUrlFor(token),
-        })),
-        content,
-        batchKey(issueId, recipients)
-      )
-      await this.repository.recordDeliveries(issueId, recipients)
-      sent += recipients.length
+      // One batch per theme, each matching the readers' site setting
+      for (const theme of THEMES) {
+        const group = recipients.filter((recipient) => recipient.theme === theme)
+        if (group.length === 0) continue
+        await this.emailService.sendListBatch(
+          group.map(({ email, token }) => ({
+            to: email,
+            unsubscribeUrl: unsubscribeUrlFor(token),
+          })),
+          content[theme],
+          batchKey(issueId, group)
+        )
+        await this.repository.recordDeliveries(issueId, group)
+        sent += group.length
+      }
     }
 
     await this.repository.releaseIssue(issueId)

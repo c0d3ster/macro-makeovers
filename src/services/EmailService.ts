@@ -2,6 +2,7 @@ import type { Resend } from 'resend'
 
 import { Env } from '@/libs/Env'
 import { logger } from '@/libs/Logger'
+import { LIST_FOOTER_SLOT } from '@/libs/newsletter/listFooterSlot'
 import { NEWSLETTER_NAME } from '@/libs/newsletter/newsletterName'
 import { getBaseUrl } from '@/utils/Env'
 import { escapeHtml } from '@/utils/escapeHtml'
@@ -28,10 +29,16 @@ type SubscriberEmail = {
 const listFooter = (unsubscribeUrl: string): string => `
   <p style="color:#777;font-size:12px;margin-top:32px">
     You get this because you signed up at macromakeovers.com.
-    <a href="${unsubscribeUrl}">Unsubscribe</a>
+    <a href="${unsubscribeUrl}" style="color:inherit">Unsubscribe</a>
     ${Env.MAILING_ADDRESS ? `<br>${escapeHtml(Env.MAILING_ADDRESS)}` : ''}
   </p>
 `
+
+// In the email's own slot when it has one, else at the end
+const withListFooter = (html: string, unsubscribeUrl: string): string =>
+  html.includes(LIST_FOOTER_SLOT)
+    ? html.replace(LIST_FOOTER_SLOT, listFooter(unsubscribeUrl))
+    : `${html}${listFooter(unsubscribeUrl)}`
 
 // Lets mail apps show their own unsubscribe button
 const listHeaders = (unsubscribeUrl: string): Record<string, string> => ({
@@ -164,7 +171,7 @@ export class EmailService {
       from: FROM_ADDRESS,
       to,
       subject,
-      html: `${html}${listFooter(unsubscribeUrl)}`,
+      html: withListFooter(html, unsubscribeUrl),
       headers: listHeaders(unsubscribeUrl),
     })
     if (error) {
@@ -187,7 +194,7 @@ export class EmailService {
         from: FROM_ADDRESS,
         to,
         subject,
-        html: `${html}${listFooter(unsubscribeUrl)}`,
+        html: withListFooter(html, unsubscribeUrl),
         headers: listHeaders(unsubscribeUrl),
       })),
       { idempotencyKey }
