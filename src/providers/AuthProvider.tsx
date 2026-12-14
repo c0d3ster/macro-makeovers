@@ -27,6 +27,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): ReactNode => {
     if (!isSupabaseConfigured()) return
 
     const supabase = createClient()
+    let themeSync: ReturnType<typeof setTimeout> | undefined
     // Fires INITIAL_SESSION on subscribe, then on every sign in, sign out and token refresh
     const {
       data: { subscription },
@@ -36,11 +37,15 @@ export const AuthProvider = ({ children }: AuthProviderProps): ReactNode => {
       // Deferred: Supabase calls made inside this callback can deadlock the client
       if (session?.user) {
         const signedIn = session.user
-        setTimeout(syncAccountTheme, 0, signedIn)
+        clearTimeout(themeSync)
+        themeSync = setTimeout(syncAccountTheme, 0, signedIn)
       }
     })
 
-    return (): void => subscription.unsubscribe()
+    return (): void => {
+      clearTimeout(themeSync)
+      subscription.unsubscribe()
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(
