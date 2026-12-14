@@ -56,7 +56,7 @@ export const shiftMonth = (date: string, offset: number): string => {
   return fromUtc(shifted)
 }
 
-export type CalendarDay = { date: string; inMonth: boolean }
+type CalendarDay = { date: string; inMonth: boolean }
 
 // The calendar weeks of a month, Sunday first. The first and last weeks run into the months on
 // either side, marked as outside it. Takes any day in the month.

@@ -48,10 +48,10 @@ type ImportOptions = {
 const MAX_SEARCH_LENGTH = 200
 
 // Paid members see a scheduled recipe in the grid and search this many days before it goes live
-export const EARLY_ACCESS_DAYS = 7
+const EARLY_ACCESS_DAYS = 7
 
 // What a public read may include beyond published recipes
-export type ReadOptions = {
+type ReadOptions = {
   // Lists scheduled drafts going live within EARLY_ACCESS_DAYS. Paid members and the owner only.
   earlyAccess?: boolean
 }
@@ -97,7 +97,7 @@ type ScheduleResult =
   // Unknown, or already published
   | { status: 'not_draft' }
 
-export type PublishDueResult = { published: string[]; failed: string[] }
+type PublishDueResult = { published: string[]; failed: string[] }
 
 // A draft link's target: a draft to render, or a recipe that went live
 type DraftRecipe =
