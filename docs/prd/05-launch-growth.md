@@ -151,7 +151,9 @@ Every recipe page has one action row where visitors share the recipe, and signed
 
 - Recipe action row: one row under the recipe title and macro summary, with a compact copy after the method, since people decide to share or save when the photo hooks them and again after cooking. It holds Share and Print now, and the favorite heart and rating summary as those ship. A slot whose feature is not built yet renders nothing.
 - Share: the native share sheet (`navigator.share`) where the browser has it, and copy link with a "Link copied" confirmation where it does not. It shares the page's canonical URL, and the draft URL on draft pages (`/recipes/drafts/[slug]`) so beta testers can pass drafts along. Link previews use the existing per-recipe share image (`recipes/[slug]/opengraph-image.tsx`).
-- Print: a button that downloads a one-page PDF of the recipe with a QR code linking back to its page, so a printed copy on the fridge or counter leads back to the site. It prints the build and servings currently selected on the page, and on draft pages the QR code points at the draft URL.
+- Print: a button that opens a small menu (a bottom sheet on phones) with two one-page PDFs, each with a QR code linking back to the recipe page so a printed copy leads back to the site. Both print the build currently selected on the page, and on draft pages the QR code points at the draft URL.
+  - Recipe: the full recipe to cook from, at the selected servings. Menu hint: "Ingredients and steps to cook from."
+  - Display card: a showcase page to set out with the dish, put on the fridge, or hand to someone curious, with the photo, intro, macros against the traditional version, and what's in it, but no steps. Menu hint: "The photo, macros, and what's in it, to show it off."
 - Favorites: a heart on the recipe card and recipe page, a "Favorites" filter on `/recipes`, and a favorites list on the account page.
 - Star rating (1 to 5) and optional text review per member per recipe, editable and deletable by the author.
 - Rating summary on the recipe card and in the recipe action row, for example "★ 4.8 (12)", linking to the reviews section.
@@ -200,7 +202,15 @@ Print:
    5. Only if the ingredients and steps alone do not fit at the floor, run to a second page rather than cutting content.
    Notes print in the order the recipe page shows them, skipping the nutrition analysis note. Check every published recipe in a test so a long one does not silently overflow, and report which step each recipe needed.
 5. The QR code encodes the canonical URL with UTM tags (for example `utm_source=print`) so scans show up in the funnel. Use a medium error-correction level and print it at least 1 inch square so phones read it from paper.
-6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf`. Send a print funnel event when the button is used.
+6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf` and `buffalo-chicken-dip-card.pdf`. Send a print funnel event with the layout when either option is used.
+
+Display card:
+
+1. Same route and pipeline as the recipe PDF, selected with `?layout=card`, cached the same way. The QR code adds `utm_content=card` so scans of each layout can be told apart. Reference: [display-card-example.png](./images/display-card-example.png).
+2. Layout, top to bottom: the logo and name with course and spice chips; a wide photo; the title and summary; a "Per serving" row of four cards (calories, then carbs, fat, and protein in C/F/P order, each fat, carb, and protein card topped with its macro color), each showing "vs." the traditional value from the recipe's comparison row, with the largest drop called out (for example "60% less"); a one-line summary of any other listed build; "What's in it" in up to three columns; and the QR code with "Scan for the recipe", the short URL, and the nutrition disclaimer.
+3. "What's in it" comes from a new optional recipe field, `displayIngredients`: groups with a heading and a short list of plain names without amounts (for example "Hummus: Chickpeas, Tahini, Fage 0% Greek yogurt"). It is set through the connector and the admin editor, and travels with the import like the rest of the recipe. When a recipe has no `displayIngredients`, the Display card option is hidden, the same way a recipe without basket lines hides the basket.
+4. No comparison row means the cards show the recipe's own numbers without "vs." lines.
+5. Fitting is simpler than the recipe PDF, since there are no steps or notes: if "What's in it" runs long, the photo gets shorter (to no less than about 2.25 inches tall), then the groups wrap to a second row. Check every recipe with `displayIngredients` in the fit test.
 
 Favorites and reviews:
 
@@ -234,10 +244,11 @@ Favorites and reviews:
 ### Phase 2 tasks
 
 1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
-2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), the QR and notes band, and a test that every published recipe fits one page or falls back as described.
-3. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
-4. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
-5. Favorites browse filter on `/recipes` and the favorites list on the account page.
+2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button and its two-option menu in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), the QR and notes band, and a test that every published recipe fits one page or falls back as described.
+3. Display card: the `displayIngredients` field through the import schema, import function, loader, connector tool descriptions, and admin editor; the `?layout=card` PDF layout; hiding the menu option when the field is empty; and the card in the fit test.
+4. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
+5. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
+6. Favorites browse filter on `/recipes` and the favorites list on the account page.
 
 ### Phase 3 tasks
 
