@@ -208,9 +208,16 @@ Display card:
 
 1. Same route and pipeline as the recipe PDF, selected with `?layout=card`, cached the same way. The QR code adds `utm_content=card` so scans of each layout can be told apart. Reference: [display-card-example.png](./images/display-card-example.png).
 2. Layout, top to bottom: the logo and name with course and spice chips; a wide photo; the title and summary; a "Per serving" row of four cards (calories, then carbs, fat, and protein in C/F/P order, each fat, carb, and protein card topped with its macro color), each showing "vs." the traditional value from the recipe's comparison row, with the largest drop called out (for example "60% less"); a one-line summary of any other listed build; "What's in it" in up to three columns; and the QR code with "Scan for the recipe", the short URL, and the nutrition disclaimer.
-3. "What's in it" comes from a new optional recipe field, `displayIngredients`: groups with a heading and a short list of plain names without amounts (for example "Hummus: Chickpeas, Tahini, Fage 0% Greek yogurt"). It is set through the connector and the admin editor, and travels with the import like the rest of the recipe. When a recipe has no `displayIngredients`, the Display card option is hidden, the same way a recipe without basket lines hides the basket.
+3. "What's in it" is generated from the recipe's own ingredient lines, with no extra data to enter. A pure function in `src/libs/recipes` (for example `summarizeIngredients(recipe, buildKey)`) turns them into short groups of plain names:
+   - Uses only the lines for the selected build, reusing the existing build scoping (`onlyBuilds`, `skipBuilds`).
+   - Headings are the recipe's ingredient groups with any parenthetical dropped ("Salad (makes 4)" becomes "Salad"). Lines without a group go under "Ingredients". Spice and seasoning groups fold into one "Spices: chili powder, cumin, smoked paprika and more" line in the last group. More than three groups keeps the first two and merges the rest under "Plus".
+   - Each line becomes a plain name: strip the leading quantity (reusing the scaling parser's quantity pattern, which already leaves "2%" and "93/7" alone), units, sizes, and packaging; strip lead-ins like "juice of", "splash of", and "handful"; strip leading prep words (grated, minced, diced, chopped); then cut at the first comma, parenthesis, colon, " for ", " or ", or " to taste". "Spice mix:" lists and "+" combinations split into separate names. Markdown and "Optional:" are removed.
+   - Skips staples and back-references: salt, pepper, water and ice, baking soda, pasta water, cooking spray, and lines that point at another part of the recipe ("the finished sauce").
+   - Names are deduplicated within a group, and anything still over about 32 characters is dropped as a parse miss.
+   - At most five lines per group: items past the fourth combine into one line of up to three names ("Garlic, ginger and onion"), then "and more".
+   The display card option shows for every recipe. Tests cover the tricky cases ("2% cottage cheese", "93/7 ground turkey", "juice of 1/2 lemon", "Spice mix:" lists, build-only lines) and snapshot the output for every seed recipe, so a parser change shows up as a readable diff.
 4. No comparison row means the cards show the recipe's own numbers without "vs." lines.
-5. Fitting is simpler than the recipe PDF, since there are no steps or notes: if "What's in it" runs long, the photo gets shorter (to no less than about 2.25 inches tall), then the groups wrap to a second row. Check every recipe with `displayIngredients` in the fit test.
+5. Fitting is simpler than the recipe PDF, since there are no steps or notes: if "What's in it" runs long, the photo gets shorter (to no less than about 2.25 inches tall), then the groups wrap to a second row. Check every published recipe in the fit test.
 
 Favorites and reviews:
 
@@ -245,7 +252,7 @@ Favorites and reviews:
 
 1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
 2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button and its two-option menu in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), the QR and notes band, and a test that every published recipe fits one page or falls back as described.
-3. Display card: the `displayIngredients` field through the import schema, import function, loader, connector tool descriptions, and admin editor; the `?layout=card` PDF layout; hiding the menu option when the field is empty; and the card in the fit test.
+3. Display card: the `summarizeIngredients` function with its tests and seed snapshots, the `?layout=card` PDF layout, and the card in the fit test.
 4. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
 5. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
 6. Favorites browse filter on `/recipes` and the favorites list on the account page.
