@@ -7,7 +7,7 @@
 | Phase | What | Status |
 | --- | --- | --- |
 | 1 | Launch and advertising | In progress. Email capture and most funnel events are built ([docs/analytics.md](../analytics.md)) |
-| 2 | Favorites | Not started |
+| 2 | Recipe actions and favorites | Not started. Share and Print can ship before launch |
 | 3 | Reviews | Later, once there is traffic |
 
 ## Problem
@@ -137,21 +137,26 @@ Built with Vercel Analytics custom events. The event list, where each is sent, a
 10. Cost ceiling per paid member, and a per-group report from `users` traffic source.
 11. Creator shortlist per target group.
 
-## Phases 2 and 3: Favorites and reviews
+## Phases 2 and 3: Recipe actions, favorites, and reviews
 
-**Status:** Not started. Favorites (phase 2) ship first, since they have no cold start. Reviews (phase 3) wait for traffic.
+**Status:** Not started. Phase 2 builds the recipe action row with Share, then adds favorites to it, since neither has a cold start. Share and Print have no dependencies and help launch traffic, so they can ship before launch. Reviews (phase 3) wait for traffic.
 
 ### Goal
 
-Signed-in members can favorite recipes and rate and review them. Both are free. Favorites give members a reason to sign up and come back. Reviews help new visitors choose.
+Every recipe page has one action row where visitors share the recipe, and signed-in members favorite, rate, and review it. All of it is free. Share brings in new visitors. Favorites give members a reason to sign up and come back. Reviews help new visitors choose.
 
 ### Scope
 
 **In**
 
+- Recipe action row: one row under the recipe title and macro summary, with a compact copy after the method, since people decide to share or save when the photo hooks them and again after cooking. It holds Share and Print now, and the favorite heart and rating summary as those ship. A slot whose feature is not built yet renders nothing.
+- Share: the native share sheet (`navigator.share`) where the browser has it, and copy link with a "Link copied" confirmation where it does not. It shares the page's canonical URL, and the draft URL on draft pages (`/recipes/drafts/[slug]`) so beta testers can pass drafts along. Link previews use the existing per-recipe share image (`recipes/[slug]/opengraph-image.tsx`).
+- Print: a button that opens a small menu (a bottom sheet on phones) with two one-page PDFs, each with a QR code linking back to the recipe page so a printed copy leads back to the site. Both print the build currently selected on the page, and on draft pages the QR code points at the draft URL.
+  - Recipe: the full recipe to cook from, at the selected servings. Menu hint: "Ingredients and steps to cook from."
+  - Display card: a showcase page to set out with the dish, put on the fridge, or hand to someone curious, with the photo, intro, macros against the traditional version, and what's in it, but no steps. Menu hint: "The photo, macros, and what's in it, to show it off."
 - Favorites: a heart on the recipe card and recipe page, a "Favorites" filter on `/recipes`, and a favorites list on the account page.
 - Star rating (1 to 5) and optional text review per member per recipe, editable and deletable by the author.
-- Rating summary on the recipe card and recipe page.
+- Rating summary on the recipe card and in the recipe action row, for example "★ 4.8 (12)", linking to the reviews section.
 - Optional "made it" tag and a "what I changed" note, since this site is about adjusting recipes.
 - Sort and filter by rating on the browse page.
 - Owner moderation: hide or remove a review, and respond.
@@ -163,8 +168,58 @@ Signed-in members can favorite recipes and rate and review them. Both are free. 
 - Replies between members, voting on reviews.
 - Anonymous reviews.
 - Favorites for signed-out visitors. Tapping the heart signed out prompts sign-in.
+- Public view counts. Low early numbers work against the page, and counting each view means a database write per visit. Views are tracked privately through the recipe view event ([docs/analytics.md](../analytics.md)).
+- Public favorite counts, for now.
+- Per-network share buttons (Facebook, X, Pinterest). The native share sheet covers them on phones.
+- Printing several recipes at once. The full book download (PRD 01 phase 1, Fit) covers that.
 
 ### Requirements
+
+Action row and share:
+
+1. The action row is one component used on both the published and draft recipe pages, so later items drop into it without layout changes.
+2. Share works signed out. On draft pages it shares the draft URL, which stays out of browse, search, and the sitemap as it does today.
+3. If the share sheet is dismissed or `navigator.share` throws, do nothing. Fall back to copy link only when the API is missing.
+4. Send a share funnel event with the method (native or copy) so shares show up next to the other funnel events.
+5. Buttons have accessible labels and visible focus, and the row wraps cleanly on narrow phones.
+
+Print:
+
+1. Print is free and works signed out. It covers one recipe, so it does not compete with the Fit book download.
+2. The PDF is generated on the server from a route such as `/recipes/[slug]/pdf?build=&servings=`, with `@react-pdf/renderer` and a QR code from the `qrcode` package, so it works on Vercel without a headless browser. The book build's Playwright and pandoc pipeline stays a local script. Responses are cached per recipe, build, and servings, and revalidated by the recipe's tag when it changes.
+3. Letter size, one page, styled like the recipe page in the light theme on a white page (cards keep the cream surface color). Reference: [recipe-print-example.png](./images/recipe-print-example.png).
+   - Header: the cream site header with the Macro Makeovers logo (`public/logo.png`) and name, and the site domain on the right. The logo stays at a fixed size through every fitting step.
+   - Hero: title and summary, calories per serving and servings, and the tinted macro cards (percent, label, grams) in C/F/P order. On the right, the course and total time, the cost, difficulty, and heat line, and the recipe photo.
+   - Body: the ingredients card for the chosen build and servings, beside the steps grouped by prep and cook with their times.
+   - Bottom band: the QR code with "Scan for the full recipe" under it, and the notes beside it as labeled cards in up to three columns.
+   - Fine print: the short URL and the nutrition disclaimer on one line at the bottom.
+   - Off the PDF: the basket, the nutrition table, the makeover vs traditional comparison, and the nutrition analysis note (it repeats the macro cards).
+4. Fit one page by trying denser layouts in order and measuring each (render, check the page count). The photo and as many notes as possible always make it, and type never drops below a readable floor, since the page gets read at arm's length while cooking:
+   1. Default layout: two columns (ingredients beside steps), steps and ingredients at 11 pt.
+   2. Tighter spacing and margins.
+   3. Smaller type down to the floor: steps and ingredients at 10 pt, notes at 9 pt. The photo shrinks too, to no less than about 2 inches wide.
+   4. Drop notes from the bottom, whole notes only (never cut mid-note). The photo stays.
+   5. Only if the ingredients and steps alone do not fit at the floor, run to a second page rather than cutting content.
+   Notes print in the order the recipe page shows them, skipping the nutrition analysis note. Check every published recipe in a test so a long one does not silently overflow, and report which step each recipe needed.
+5. The QR code encodes the canonical URL with UTM tags (for example `utm_source=print`) so scans show up in the funnel. Use a medium error-correction level and print it at least 1 inch square so phones read it from paper.
+6. The download is named after the recipe slug, for example `buffalo-chicken-dip.pdf` and `buffalo-chicken-dip-card.pdf`. Send a print funnel event with the layout when either option is used.
+
+Display card:
+
+1. Same route and pipeline as the recipe PDF, selected with `?layout=card`, cached the same way. The QR code adds `utm_content=card` so scans of each layout can be told apart. Reference: [display-card-example.png](./images/display-card-example.png).
+2. Layout, top to bottom: the logo and name with course and spice chips; a wide photo; the title and summary; a "Per serving" row of four cards (calories, then carbs, fat, and protein in C/F/P order, each fat, carb, and protein card topped with its macro color), each showing "vs." the traditional value from the recipe's comparison row, with the largest drop called out (for example "60% less"); a one-line summary of any other listed build; "What's in it" in up to three columns; and the QR code with "Scan for the recipe", the short URL, and the nutrition disclaimer.
+3. "What's in it" is generated from the recipe's own ingredient lines, with no extra data to enter. A pure function in `src/libs/recipes` (for example `summarizeIngredients(recipe, buildKey)`) turns them into short groups of plain names:
+   - Uses only the lines for the selected build, reusing the existing build scoping (`onlyBuilds`, `skipBuilds`).
+   - Headings are the recipe's ingredient groups with any parenthetical dropped ("Salad (makes 4)" becomes "Salad"). Lines without a group go under "Ingredients". Spice and seasoning groups fold into one "Spices: chili powder, cumin, smoked paprika and more" line in the last group. More than three groups keeps the first two and merges the rest under "Plus".
+   - Each line becomes a plain name: strip the leading quantity (reusing the scaling parser's quantity pattern, which already leaves "2%" and "93/7" alone), units, sizes, and packaging; strip lead-ins like "juice of", "splash of", and "handful"; strip leading prep words (grated, minced, diced, chopped); then cut at the first comma, parenthesis, colon, " for ", " or ", or " to taste". "Spice mix:" lists and "+" combinations split into separate names. Markdown and "Optional:" are removed.
+   - Skips staples and back-references: salt, pepper, water and ice, baking soda, pasta water, cooking spray, and lines that point at another part of the recipe ("the finished sauce").
+   - Names are deduplicated within a group, and anything still over about 32 characters is dropped as a parse miss.
+   - At most five lines per group: items past the fourth combine into one line of up to three names ("Garlic, ginger and onion"), then "and more".
+   The display card option shows for every recipe. Tests cover the tricky cases ("2% cottage cheese", "93/7 ground turkey", "juice of 1/2 lemon", "Spice mix:" lists, build-only lines) and snapshot the output for every seed recipe, so a parser change shows up as a readable diff.
+4. No comparison row means the cards show the recipe's own numbers without "vs." lines.
+5. Fitting is simpler than the recipe PDF, since there are no steps or notes: if "What's in it" runs long, the photo gets shorter (to no less than about 2.25 inches tall), then the groups wrap to a second row. Check every published recipe in the fit test.
+
+Favorites and reviews:
 
 1. Signed-in only. One review per member per recipe.
 2. Favorites are private to the member (RLS on user id). Favoriting works the same for every recipe, free and paid members alike.
@@ -191,16 +246,21 @@ Signed-in members can favorite recipes and rate and review them. Both are free. 
 
 - Cold start. With few members, most recipes will show no reviews. Favorites do not have this problem, so ship them first. Consider asking for ratings in a post-cooking email or prompt.
 - Moderation time. Keep the owner flow to a single list with hide and delete.
-- Whether favorite counts are ever shown publicly. Recommend no for now.
+- Whether favorite counts are ever shown publicly. Decided no for now; revisit with traffic.
 
 ### Phase 2 tasks
 
-1. Favorites: migration, GraphQL, heart button, browse filter, account list.
+1. Recipe action row with Share: the row component on the published and draft recipe pages (top and after the method), native share with copy-link fallback, the share funnel event, and tests.
+2. Print to PDF: the PDF route with `@react-pdf/renderer`, the one-page layout, the QR code with UTM tags, caching and tag revalidation, the Print button and its two-option menu in the action row, the print funnel event, and the stepped fitting order (spacing, type and photo down to the floor, then dropping notes), the QR and notes band, and a test that every published recipe fits one page or falls back as described.
+3. Display card: the `summarizeIngredients` function with its tests and seed snapshots, the `?layout=card` PDF layout, and the card in the fit test.
+4. Favorites data: `recipe_favorites` migration with RLS, repository methods, and GraphQL query and mutations to list, add, and remove a favorite.
+5. Favorite heart: the heart in the action row and on recipe cards, optimistic toggle, and a sign-in prompt when signed out.
+6. Favorites browse filter on `/recipes` and the favorites list on the account page.
 
 ### Phase 3 tasks
 
 1. Reviews: migration, model, GraphQL types, and mutations.
 2. Review form and list on the recipe page.
-3. Aggregate rating, browse sort and filter.
+3. Aggregate rating in the action row and on recipe cards (hidden under 3 ratings), browse sort and filter.
 4. Owner moderation view.
 5. Structured data and abuse controls.
