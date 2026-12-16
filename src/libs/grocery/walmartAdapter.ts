@@ -2,7 +2,7 @@ import type { GrocerProduct } from '@/libs/basket'
 
 import type { GrocerAdapter, HandoffLine, HandoffRequest, HandoffResult } from './groceryTypes'
 
-import { unitsToBuy } from './grocerCoverage'
+import { grocerBuys } from './grocerCoverage'
 import { HandoffError } from './groceryTypes'
 
 const ADD_TO_CART_URL = 'https://www.walmart.com/sc/cart/addToCart'
@@ -15,17 +15,13 @@ type WalmartConfig = {
 
 type CartEntry = { id: string; quantity: number }
 
-// What one line puts in the cart. A product with its own pack quantity buys enough units to cover
-// what the recipes use. Otherwise it buys each pack size the basket picked, under that size's id
-// when it has one, and items priced by weight buy whole pounds.
-const cartEntriesFor = (line: HandoffLine, product: GrocerProduct, id: string): CartEntry[] => {
-  if (product.packQuantity || line.pounds !== undefined || line.packs.length === 0)
-    return [{ id, quantity: unitsToBuy(line, product) }]
-  return line.packs.map(({ pack, count }) => ({
-    id: product.sizeProductIds?.[pack] ?? id,
+// What one line puts in the cart: bigger sizes the basket picked under their own ids, and enough
+// of the mapped product to cover the rest (grocerBuys)
+const cartEntriesFor = (line: HandoffLine, product: GrocerProduct, id: string): CartEntry[] =>
+  grocerBuys(line, product).map(({ pack, count }) => ({
+    id: pack !== undefined ? (product.sizeProductIds?.[pack] ?? id) : id,
     quantity: count,
   }))
-}
 
 // The cart's items param, with an id that shows up twice added up into one entry
 const toItemsParam = (entries: CartEntry[]): string => {
