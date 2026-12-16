@@ -11,6 +11,11 @@ const PRODUCTS: Record<string, GrocerProduct> = {
   eggs: { productId: '111', sizeProductIds: { '12 ct': '112' } },
   milk: { productId: '222' },
   chicken: { productId: '333', packQuantity: 3 },
+  breast: {
+    productId: '555',
+    packQuantity: 1.65,
+    sizeProductIds: { 'family tray (~4.7 lb)': '556' },
+  },
   avocado: {
     productId: '444',
     packQuantity: 4,
@@ -33,7 +38,7 @@ describe('createWalmartAdapter', () => {
   it('builds an add-to-cart link with item ids, pack counts and the store', async () => {
     const result = await createWalmartAdapter().handoff({
       lines: [
-        walmartLine('eggs', { packCount: 2, packs: [{ pack: '6 ct', count: 2 }] }),
+        walmartLine('eggs', { packCount: 2, packs: [{ pack: '6 ct', count: 2, packQuantity: 6 }] }),
         walmartLine('milk'),
       ],
       storeId: '5260',
@@ -50,8 +55,8 @@ describe('createWalmartAdapter', () => {
     const line = walmartLine('eggs', {
       packCount: 2,
       packs: [
-        { pack: '12 ct', count: 1 },
-        { pack: '6 ct', count: 1 },
+        { pack: '12 ct', count: 1, packQuantity: 12 },
+        { pack: '6 ct', count: 1, packQuantity: 6 },
       ],
     })
 
@@ -64,11 +69,39 @@ describe('createWalmartAdapter', () => {
     expect(await itemsParam(line)).toBe('333_2')
   })
 
+  it('buys a bigger size the basket picked under its own id, even with a pack quantity', async () => {
+    const line = walmartLine('breast', {
+      quantity: 3.5,
+      pounds: 3.5,
+      packCount: 4,
+      packs: [{ pack: 'family tray (~4.7 lb)', count: 1, packQuantity: 4.7 }],
+    })
+
+    expect(await itemsParam(line)).toBe('556_1')
+  })
+
+  it('covers what a bigger size leaves with the mapped product', async () => {
+    const line = walmartLine('breast', {
+      quantity: 6,
+      pounds: 6,
+      packCount: 6,
+      packs: [{ pack: 'family tray (~4.7 lb)', count: 1, packQuantity: 4.7 }],
+    })
+
+    expect(await itemsParam(line)).toBe('556_1,555_1')
+  })
+
+  it('buys the mapped product when the basket buys loose pounds', async () => {
+    const line = walmartLine('breast', { quantity: 1.5, pounds: 1.5, packCount: 2, packs: [] })
+
+    expect(await itemsParam(line)).toBe('555_1')
+  })
+
   it('buys enough units when the Walmart pack holds a different count', async () => {
     const line = walmartLine('avocado', {
       quantity: 6,
       packCount: 1,
-      packs: [{ pack: '6 ct', count: 1 }],
+      packs: [{ pack: '6 ct', count: 1, packQuantity: 6 }],
     })
 
     expect(await itemsParam(line)).toBe('444_2')

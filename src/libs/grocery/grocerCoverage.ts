@@ -24,14 +24,39 @@ type GrocerCart = {
   missing: BasketLine[]
 }
 
-// What a line costs in this grocer's cart. A product with its own pack quantity, like a 2.75 lb
-// tray of thighs, goes in as whole units, so 1.5 lb of thighs costs the whole tray. Otherwise it
-// costs what the basket prices it at.
-const grocerLineCost = (grocer: GrocerId, { item, quantity, cost }: BasketLine): number => {
+// A basket line in the shape grocerBuys reads, with each pack's size
+const coverageOf = ({ item, quantity, packs, purchases }: BasketLine): CoverageLine => {
+  const pounds = item.pack === 'per lb' ? quantity / item.packQuantity : undefined
+  return {
+    quantity,
+    packCount: pounds !== undefined ? Math.max(1, Math.ceil(pounds - 1e-9)) : packs,
+    packs: purchases.map(({ size, count }) => ({
+      pack: size.pack,
+      count,
+      packQuantity: size.packQuantity,
+    })),
+    ...(pounds !== undefined ? { pounds } : {}),
+  }
+}
+
+// What a line costs in this grocer's cart, bought the way grocerBuys buys it. A product with its
+// own pack quantity, like a 2.75 lb tray of thighs, goes in as whole units, so 1.5 lb of thighs
+// costs the whole tray. A line with nothing grocer-specific costs what the basket prices it at.
+const grocerLineCost = (grocer: GrocerId, line: BasketLine): number => {
+  const { item, purchases, cost } = line
   const product = grocerProductFor(grocer, item)
-  if (!product?.packQuantity) return cost
-  const units = Math.max(1, Math.ceil(quantity / product.packQuantity - 1e-9))
-  return units * product.packQuantity * (item.price / item.packQuantity)
+  if (!product?.packQuantity && !product?.sizeProductIds) return cost
+  const buys = grocerBuys(coverageOf(line), product)
+  if (!product.packQuantity && buys.every(({ pack }) => pack === undefined)) return cost
+  const unitPrice = item.price / item.packQuantity
+  return buys.reduce((total, { pack, count }) => {
+    if (pack !== undefined) {
+      const size = purchases.find((purchase) => purchase.size.pack === pack)?.size
+      return total + count * (size?.price ?? 0)
+    }
+    if (product.packQuantity) return total + count * product.packQuantity * unitPrice
+    return total + count * item.price
+  }, 0)
 }
 
 // What sending the basket to a grocer would buy: every line not checked off, and the ones the
@@ -59,3 +84,38 @@ export const unitsToBuy = (
   product?.packQuantity
     ? Math.max(1, Math.ceil(quantity / product.packQuantity - 1e-9))
     : packCount
+
+// A line as grocerBuys reads it
+export type CoverageLine = {
+  quantity: number
+  packCount: number
+  packs: { pack: string; count: number; packQuantity: number }[]
+  pounds?: number
+}
+
+// One entry of a grocer's cart: a bigger size under its own id, or (pack undefined) units of the
+// grocer's own product
+export type GrocerBuy = { pack?: string; count: number }
+
+// What a grocer's cart buys for a line. Bigger sizes the basket picked, like a family tray, go in
+// under their own id when the grocer has one. The grocer's own product covers the rest: enough
+// units of its pack quantity when it has one, whole pounds for items priced by weight, otherwise
+// the line's other packs.
+export const grocerBuys = (line: CoverageLine, product?: GrocerProduct): GrocerBuy[] => {
+  const sized = line.packs.filter(({ pack }) => product?.sizeProductIds?.[pack])
+  const sizedBuys = sized.map(({ pack, count }) => ({ pack, count }))
+  const covered = sized.reduce((total, { count, packQuantity }) => total + count * packQuantity, 0)
+  const rest = line.quantity - covered
+  if (sized.length > 0 && rest <= 1e-9) return sizedBuys
+
+  const ownUnits = (): number => {
+    if (product?.packQuantity) return Math.max(1, Math.ceil(rest / product.packQuantity - 1e-9))
+    if (line.pounds !== undefined)
+      return Math.max(1, Math.ceil((rest * line.pounds) / line.quantity - 1e-9))
+    const unsized = line.packs.filter((pack) => !sized.includes(pack))
+    return unsized.length > 0
+      ? unsized.reduce((total, { count }) => total + count, 0)
+      : line.packCount
+  }
+  return [...sizedBuys, { count: ownUnits() }]
+}

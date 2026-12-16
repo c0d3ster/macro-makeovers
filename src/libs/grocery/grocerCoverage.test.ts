@@ -53,6 +53,7 @@ describe('grocerCart', () => {
       key: 'thighs',
       cost: 5.88,
       quantity: 1.5,
+      purchases: [],
       item: item({
         pack: 'per lb',
         packQuantity: 1,
@@ -64,6 +65,32 @@ describe('grocerCart', () => {
 
     expect(grocerCart('walmart', [thighs], new Set()).subtotal).toBeCloseTo(10.78)
     expect(grocerCart('kroger', [thighs], new Set()).subtotal).toBeCloseTo(5.88)
+  })
+
+  it('prices a bigger size the basket picked at its own price', () => {
+    const tray = { pack: 'family tray (~4.7 lb)', packQuantity: 4.7, price: 12.08 }
+    const breasts = {
+      key: 'breasts',
+      cost: 12.08,
+      quantity: 3,
+      purchases: [{ size: tray, count: 1 }],
+      item: item({
+        pack: 'per lb',
+        packQuantity: 1,
+        unit: 'lb',
+        price: 4.99,
+        sizes: [tray],
+        grocers: {
+          walmart: {
+            productId: '1',
+            packQuantity: 1.65,
+            sizeProductIds: { 'family tray (~4.7 lb)': '2' },
+          },
+        },
+      }),
+    } as BasketLine
+
+    expect(grocerCart('walmart', [breasts], new Set()).subtotal).toBeCloseTo(12.08)
   })
 
   it('misses nothing at a grocer that searches', () => {

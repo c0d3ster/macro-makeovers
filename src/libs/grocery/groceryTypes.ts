@@ -25,8 +25,9 @@ export type HandoffLine = {
   searchTerm: string
   // Whole packs to buy. Items priced by weight round up to whole pounds.
   packCount: number
-  // The packs by size, like 1 × "16 oz tub" and 1 × "8 oz tub", for grocers with an id per size
-  packs: { pack: string; count: number }[]
+  // The packs by size, like 1 × "16 oz tub" and 1 × "8 oz tub", for grocers with an id per size.
+  // packQuantity is how much of the item's unit one pack holds.
+  packs: { pack: string; count: number; packQuantity: number }[]
   // Pounds to buy, for items priced by weight
   pounds?: number
   // What the recipes use, in the item's unit
