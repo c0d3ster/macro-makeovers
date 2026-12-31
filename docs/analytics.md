@@ -9,9 +9,12 @@ Vercel dashboard, project `macro-makeovers`, **Analytics** tab.
 - **Visitors and page views** are automatic (`<Analytics />` in `src/app/layout.tsx`).
 - **Events** panel, at the bottom of the Analytics tab, lists the custom events below. Click an
   event to break it down by property, such as `recipe_view` by `slug` or `sign_up` by `source`.
-- The **Referrers** panel (and **UTM Parameters**, where the plan includes it) compares
-  channels for visits. Sign-ups by channel come from the `users` table, below.
-- Custom events need a Pro or Enterprise plan. On Hobby they are not recorded.
+- The **Referrers** panel compares channels for visits. The **UTM Parameters** panel needs the Web
+  Analytics Plus add-on, so use the `visit` event's `source`, `medium` and `campaign` instead.
+  Sign-ups by channel come from the `users` table, below.
+- The Vercel team is on Pro (since December 2026), which records custom events with up to 32
+  properties each and keeps 12 months of data. Page views and custom events are billed per event.
+- From a terminal: `vercel metrics vercel.analytics.event.count -p macro-makeovers --since 7d --group-by eventName`.
 - In local development events are logged to the browser console, not sent.
 
 ## Events
@@ -108,7 +111,7 @@ where signup_source is not null group by 1, 2 order by 3 desc;
   tag pages and search for the 7 days before it goes live (`EARLY_ACCESS_DAYS`).
 - `vercel.json` runs two jobs a day, in UTC. `/api/cron/publish-recipes` (11:00, 6 or 7am Eastern)
   publishes what is due. `/api/cron/weekly-makeover` (14:00, 9 or 10am Eastern) publishes anything
-  missed, then sends the email. On Vercel's Hobby plan each can start up to 59 minutes late.
+  missed, then sends the email.
 - Monday's email has every recipe published since the last one, scheduled or not. With nothing new,
   no email goes out that week.
 - A failed or unfinished send picks up the next day with whoever is left

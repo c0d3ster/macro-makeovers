@@ -89,6 +89,29 @@ describe('track', () => {
     })
   })
 
+  it('queues what is sent before <Analytics /> has mounted', () => {
+    delete window.va
+    delete window.vaq
+    vi.mocked(vercelTrack).mockImplementation((name, data) => {
+      window.va?.('event', { name, data })
+    })
+
+    track('visit', { source: 'reddit', path: '/' })
+
+    expect(window.vaq).toEqual([
+      ['event', { name: 'visit', data: { source: 'reddit', path: '/' } }],
+    ])
+  })
+
+  it('leaves the queue alone once Vercel has made it', () => {
+    const va = vi.fn()
+    window.va = va
+
+    track('email_confirmed')
+
+    expect(window.va).toBe(va)
+  })
+
   it('never throws when Vercel fails', () => {
     vi.mocked(vercelTrack).mockImplementation(() => {
       throw new Error('blocked')
