@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
   fetchQuote: vi.fn(),
   quote: undefined as unknown,
   send: vi.fn(),
+  track: vi.fn(),
 }))
+
+vi.mock('@/libs/analytics', () => ({ track: mocks.track }))
 
 vi.mock('@/apiClients', () => ({
   useGroceryHandoffOptions: () => ({
@@ -191,6 +194,35 @@ describe('SendToCart', () => {
 
     expect(screen.getByText(/part of the paid plan/)).toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(mocks.track).toHaveBeenCalledWith('upgrade_prompt_seen', { feature: 'send_to_cart' })
+  })
+
+  it('counts no upgrade prompt for a paying member', () => {
+    mocks.options = options()
+    renderSendToCart()
+
+    expect(mocks.track).not.toHaveBeenCalled()
+  })
+
+  it('counts a failed send by grocer and error code', async () => {
+    mocks.options = options({
+      grocers: [{ grocer: Grocer.Walmart, connected: true }],
+      defaultGrocer: Grocer.Walmart,
+    })
+    mocks.send.mockRejectedValue({
+      errors: [{ message: 'Walmart is down', extensions: { code: 'GROCER_DOWN' } }],
+    })
+    renderSendToCart([line('eggs', 12, '1')])
+    continueToReview()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send to my Walmart cart' }))
+
+    await screen.findByText('Walmart is down')
+
+    expect(mocks.track).toHaveBeenCalledWith('cart_send_failed', {
+      grocer: 'walmart',
+      code: 'GROCER_DOWN',
+    })
   })
 
   it('asks a first-time member for a zip, then preselects Kroger and its store', () => {
@@ -255,6 +287,11 @@ describe('SendToCart', () => {
       )
     )
 
+    expect(mocks.track).toHaveBeenCalledWith('cart_sent', {
+      grocer: 'instacart',
+      matched: 9,
+      unmatched: 1,
+    })
     expect(screen.getByText(/Achiote paste/)).toBeInTheDocument()
     expect(screen.getByText('Great Value Marinara for Filippo Berio marinara')).toBeInTheDocument()
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('3. Cart')

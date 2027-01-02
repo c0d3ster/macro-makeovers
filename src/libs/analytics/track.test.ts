@@ -15,7 +15,6 @@ describe('funnel events', () => {
   it('lists the PRD 05 phase 1 funnel in order', () => {
     expect(FUNNEL_EVENTS).toEqual([
       'visit',
-      'recipe_view',
       'sign_up',
       'profile_completed',
       'plan_created',
@@ -63,10 +62,10 @@ describe('track', () => {
   })
 
   it('sends the event name and its properties to Vercel', () => {
-    track('recipe_view', { slug: 'smash-burgers' })
+    track('goal_view', { goal: 'fat-loss' })
 
-    expect(vercelTrack).toHaveBeenCalledWith('recipe_view', {
-      slug: 'smash-burgers',
+    expect(vercelTrack).toHaveBeenCalledWith('goal_view', {
+      goal: 'fat-loss',
     })
   })
 

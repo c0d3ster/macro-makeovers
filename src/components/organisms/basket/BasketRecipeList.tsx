@@ -7,6 +7,7 @@ import Link from 'next/link'
 import type { BasketEntry, RecipeShare } from '@/libs/basket'
 
 import { ServingsStepper } from '@/components/molecules/recipe'
+import { track } from '@/libs/analytics'
 import { formatMoney } from '@/libs/basket'
 import { buildHref } from '@/libs/recipes/recipeBuilds'
 import { useBasket } from '@/providers'
@@ -80,7 +81,10 @@ export const BasketRecipeList = ({
               />
               <button
                 type='button'
-                onClick={() => remove(slug)}
+                onClick={() => {
+                  remove(slug)
+                  track('basket_remove', { slug, placement: 'basket' })
+                }}
                 aria-label={`Remove ${title}`}
                 className='cursor-pointer text-text-muted underline hover:text-text'
               >

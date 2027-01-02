@@ -13,6 +13,7 @@ import type {
 import type { R2Bucket } from '@/libs/photos/r2Storage'
 import type { EmailService } from '@/services/EmailService'
 
+import { trackServer } from '@/libs/analytics/trackServer'
 import {
   activeGrant,
   billingEmailContent,
@@ -70,6 +71,13 @@ const checkoutRefusal = ({ source, hasPaidAccess }: PlanSummary): string => {
   if (hasPaidAccess) return 'You already have the paid plan.'
   return 'Your last payment did not go through. Update your card from your account page.'
 }
+
+// The emails already follow one real change each, sent once after the commit, so the events match
+// them. A cancellation counts when it is asked for, not when the paid month runs out.
+const EMAIL_EVENTS = {
+  welcome: 'subscription_active',
+  cancellation: 'subscription_canceled',
+} as const
 
 const notConfigured = (what: string): GraphQLError =>
   new GraphQLError(`${what} is not available right now. Try again later.`, {
@@ -203,7 +211,12 @@ export class BillingService {
       const outcome = await handleStripeEvent(event, {
         retrieveSubscription: (id) => stripe.subscriptions.retrieve(id),
         store: this.deps.repository,
-        sendEmail: (email) => this.sendEmail(email),
+        sendEmail: async (email) => {
+          if (email.kind !== 'payment_failed') {
+            await trackServer(EMAIL_EVENTS[email.kind], {})
+          }
+          await this.sendEmail(email)
+        },
       })
       logger.info('Stripe event handled', { id: event.id, type: event.type, outcome })
       return { status: 200, outcome }

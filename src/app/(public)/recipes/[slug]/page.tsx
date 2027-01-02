@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 
 import { notFound } from 'next/navigation'
 
-import { Badge, TrackEvent } from '@/components/atoms'
+import { Badge } from '@/components/atoms'
 import { EmailSignup, OwnerEditLink } from '@/components/molecules'
 import { RecipePageContent } from '@/components/organisms'
 import { LandingPageTemplate } from '@/components/templates'
@@ -78,7 +78,6 @@ const RecipePage = async ({
         heading='Get The Weekly Makeover'
         blurb='One recipe a week with the full macros, protein included. Unsubscribe any time.'
       />
-      <TrackEvent event='recipe_view' properties={{ slug }} />
     </LandingPageTemplate>
   )
 }

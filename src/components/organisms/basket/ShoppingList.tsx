@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import type { BasketLine } from '@/libs/basket'
 
+import { track } from '@/libs/analytics'
 import {
   describePurchase,
   formatMoney,
@@ -41,6 +42,7 @@ export const ShoppingList = ({
     try {
       await navigator.clipboard.writeText(toShoppingListText(lines, checked))
       setCopyState('copied')
+      track('list_copy', { items: lines.filter(({ key }) => !checked.has(key)).length })
     } catch {
       setCopyState('failed')
     }

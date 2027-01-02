@@ -7,6 +7,7 @@ import {
   useOpenBillingPortal,
   useStartCheckout,
 } from '@/apiClients'
+import { track } from '@/libs/analytics'
 
 import { RedirectButton } from './RedirectButton'
 
@@ -16,9 +17,16 @@ export const SubscribeButton = ({
   label?: string
 }): ReactElement => {
   const startCheckout = useStartCheckout()
+
+  const goToCheckout = async (): Promise<string> => {
+    const url = await startCheckout()
+    track('checkout_started')
+    return url
+  }
+
   return (
     <RedirectButton
-      action={startCheckout}
+      action={goToCheckout}
       fallbackError='Could not start checkout. Try again.'
     >
       {label}
