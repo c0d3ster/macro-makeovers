@@ -7,6 +7,7 @@ import { useCallback, useMemo } from 'react'
 
 import type { RecipeDetail } from '@/libs/recipes'
 
+import { track } from '@/libs/analytics'
 import { findBuild } from '@/libs/recipes/recipeBuilds'
 import { toRecipeView } from '@/libs/recipes/recipeDetail'
 
@@ -36,8 +37,9 @@ export const RecipeBuildSwitcher = ({
       if (!build || build.isDefault) url.searchParams.delete(BUILD_PARAM)
       else url.searchParams.set(BUILD_PARAM, build.key)
       window.history.replaceState(null, '', url)
+      if (build) track('build_select', { slug: recipe.slug, build: build.key })
     },
-    [recipe.builds]
+    [recipe.builds, recipe.slug]
   )
 
   return (

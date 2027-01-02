@@ -11,6 +11,7 @@ import type { ContactFormData } from '@/validations'
 
 import { useSubmitContactForm } from '@/apiClients'
 import { Button } from '@/components/atoms'
+import { track } from '@/libs/analytics'
 import { logger } from '@/libs/Logger'
 import { Toast } from '@/libs/Toast'
 import { contactFormSchema } from '@/validations'
@@ -114,6 +115,7 @@ export const ContactForm = (): ReactElement => {
       })
 
       if (result.data?.submitContactForm) {
+        track('makeover_request')
         Toast.success('Thanks! Your makeover idea is in.')
         reset()
       } else {

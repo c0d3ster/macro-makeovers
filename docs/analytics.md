@@ -6,12 +6,17 @@ Launch gate 5 in [PRD 05 phase 1](prd/05-launch-growth.md): measure the funnel b
 
 Vercel dashboard, project `macro-makeovers`, **Analytics** tab.
 
-- **Visitors and page views** are automatic (`<Analytics />` in `src/app/layout.tsx`).
+- **Visitors and page views** are automatic (`<Analytics />` in `src/app/layout.tsx`). Views per
+  recipe are in the **Pages** panel, so there is no event for them. Query strings are not split
+  out there, which is why goals and builds have events.
 - **Events** panel, at the bottom of the Analytics tab, lists the custom events below. Click an
-  event to break it down by property, such as `recipe_view` by `slug` or `sign_up` by `source`.
-- The **Referrers** panel (and **UTM Parameters**, where the plan includes it) compares
-  channels for visits. Sign-ups by channel come from the `users` table, below.
-- Custom events need a Pro or Enterprise plan. On Hobby they are not recorded.
+  event to break it down by property, such as `basket_add` by `slug` or `sign_up` by `source`.
+- The **Referrers** panel compares channels for visits. The **UTM Parameters** panel needs the Web
+  Analytics Plus add-on, so use the `visit` event's `source`, `medium` and `campaign` instead.
+  Sign-ups by channel come from the `users` table, below.
+- The Vercel team is on Pro (since December 2026), which records custom events with up to 32
+  properties each and keeps 12 months of data. Page views and custom events are billed per event.
+- From a terminal: `vercel metrics vercel.analytics.event.count -p macro-makeovers --since 7d --group-by eventName`.
 - In local development events are logged to the browser console, not sent.
 
 ## Events
@@ -22,8 +27,8 @@ All names live in `src/libs/analytics/funnelEvents.ts`. Send them with the typed
 import { track } from '@/libs/analytics' // browser
 import { trackServer } from '@/libs/analytics/trackServer' // route handler, webhook
 
-track('recipe_view', { slug })
-await trackServer('subscription_active', { plan: 'monthly' }, { request })
+track('goal_view', { goal })
+await trackServer('sign_up', { method: 'google' }, { request })
 ```
 
 `trackServer` stays out of the barrel so client bundles never load the server SDK.
@@ -33,27 +38,40 @@ await trackServer('subscription_active', { plan: 'monthly' }, { request })
 | Event | Properties | Sent from |
 | --- | --- | --- |
 | `visit` | `source`, `medium`, `campaign`, `path` | `VisitTracker` in the root layout, once per browser session |
-| `recipe_view` | `slug` | Recipe page (`TrackEvent`) |
 | `sign_up` | `method` (`email` or `google`), `source`, `medium`, `campaign` | `AuthForm` for email, `/auth/callback` for Google |
 | `profile_completed` | none | Not wired yet: the profile has no editable details until PRD 03 phase 1 |
 | `plan_created` | `recipes` | Not wired yet: the meal planner (PRD 03 phase 3) |
-| `upgrade_prompt_seen` | `feature` | "Send to cart" on the basket (`send_to_cart`). Add one wherever a paid gate shows. |
-| `checkout_started` | `plan` | Not wired yet: Stripe checkout (`feat/stripe-subscription`) |
-| `subscription_active` | `plan` | Not wired yet: Stripe webhook, `customer.subscription.created` or `checkout.session.completed` |
-| `subscription_canceled` | `plan` | Not wired yet: Stripe webhook, `customer.subscription.deleted` |
+| `upgrade_prompt_seen` | `feature` | "Send to cart" on the basket (`send_to_cart`), for visitors without the plan. Add one wherever a paid gate shows. |
+| `checkout_started` | none | `SubscribeButton`, once Stripe returns the checkout link |
+| `subscription_active` | none | Stripe webhook (`BillingService`), on a first payment or a return after canceling |
+| `subscription_canceled` | none | Stripe webhook, when the cancel is asked for, not when the month runs out |
 
-Stripe events should be sent server-side from the webhook with `trackServer`, since the
-browser may close before a redirect lands.
+The subscription events go out with the welcome and cancellation emails, so a retried webhook
+counts once. They come from Stripe's server, so they have no visitor, country or referrer. For paid
+members by channel:
+
+```sql
+select u.signup_source, count(*) from public.subscriptions s
+join public.users u on u.id = s.user_id
+where s.source = 'stripe' and s.status = 'active' group by 1 order by 2 desc;
+```
 
 ### Actions
 
 | Event | Properties | Sent from |
 | --- | --- | --- |
-| `basket_add` | `slug`, `build`, `placement` (`recipe_page` or `card`) | `AddToBasketButton` |
-| `basket_remove` | `slug`, `placement` | `AddToBasketButton` |
+| `basket_add` | `slug`, `build`, `placement` (`recipe_page`, `card` or `suggestion`) | `AddToBasketButton`, and "Add it" on the basket |
+| `basket_remove` | `slug`, `placement` (`recipe_page`, `card` or `basket`) | `AddToBasketButton`, and the basket's recipe list |
 | `bundle_add` | `slugs` (comma-joined) | `AddBundleButton` on the home page |
 | `email_subscribe` | `path` | `EmailSignup` form, and `AuthForm` when the Weekly Makeover box is checked |
 | `email_confirmed` | none | `/subscribe/confirm` page |
+| `goal_view` | `goal` | `FilterBar`, when the list is shown for a goal, from a home card, the picker or a link |
+| `build_select` | `slug`, `build` | Switching builds on a recipe page |
+| `list_copy` | `items` | "Copy list" on the basket |
+| `cart_sent` | `grocer`, `matched`, `unmatched` | "Send to cart", once the grocer has the basket |
+| `cart_send_failed` | `grocer`, `code` | "Send to cart", when sending fails |
+| `grocer_open` | `grocer` | The link to the grocer after sending |
+| `makeover_request` | none | The makeover idea form, once sent |
 
 ## Traffic source
 
@@ -108,7 +126,7 @@ where signup_source is not null group by 1, 2 order by 3 desc;
   tag pages and search for the 7 days before it goes live (`EARLY_ACCESS_DAYS`).
 - `vercel.json` runs two jobs a day, in UTC. `/api/cron/publish-recipes` (11:00, 6 or 7am Eastern)
   publishes what is due. `/api/cron/weekly-makeover` (14:00, 9 or 10am Eastern) publishes anything
-  missed, then sends the email. On Vercel's Hobby plan each can start up to 59 minutes late.
+  missed, then sends the email.
 - Monday's email has every recipe published since the last one, scheduled or not. With nothing new,
   no email goes out that week.
 - A failed or unfinished send picks up the next day with whoever is left

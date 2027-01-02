@@ -346,9 +346,16 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
       if (sent) {
         setHandoff({ ...sent, grocer: TO_ID[sent.grocer] })
         setStep('cart')
+        track('cart_sent', {
+          grocer,
+          matched: sent.matchedCount,
+          unmatched: sent.unmatched.length,
+        })
       }
     } catch (error) {
-      setFailure(readError(error))
+      const problem = readError(error)
+      setFailure(problem)
+      track('cart_send_failed', { grocer, code: problem.code ?? 'unknown' })
     }
   }
 
@@ -511,7 +518,7 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
           </div>
 
           {leftOut.length > 0 && (
-            <div role='alert' className='rounded-lg border border-border p-3'>
+            <div role='alert' className='border-border rounded-lg border p-3'>
               <p className='text-sm font-medium text-text'>
                 Not sending {leftOut.length === 1 ? 'this item' : `these ${leftOut.length} items`},
                 checked off on your list:
@@ -643,6 +650,7 @@ const GrocerPicker = ({ options, lines, krogerReturn }: PickerProps): ReactEleme
             substitutes={handoff.substitutes}
             storeTotal={handoff.storeTotal}
             unpricedCount={handoff.unpricedCount}
+            onOpen={() => track('grocer_open', { grocer: handoff.grocer })}
           />
           <button type='button' onClick={startOver} className={secondaryButtonStyles}>
             Start over
@@ -691,8 +699,10 @@ export const SendToCart = ({ lines }: { lines: readonly BasketLine[] }): ReactEl
           type='button'
           aria-expanded={false}
           onClick={() => {
-            // Opening it shows the paid-plan note, which is the upgrade prompt for ordering
-            track('upgrade_prompt_seen', { feature: 'send_to_cart' })
+            // Without the plan, opening it shows the upgrade prompt instead of the picker
+            if (!options.hasPaidAccess) {
+              track('upgrade_prompt_seen', { feature: 'send_to_cart' })
+            }
             setIsOpen(true)
           }}
           className={buttonStyles}

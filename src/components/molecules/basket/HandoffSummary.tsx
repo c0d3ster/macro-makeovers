@@ -27,6 +27,8 @@ type HandoffSummaryProps = {
   // What the sent items cost at the member's store, from grocers that report prices
   storeTotal?: number | null
   unpricedCount?: number
+  // The member followed the link to the grocer
+  onOpen?: () => void
 }
 
 // The store's total for what was sent, and the small-order fee if it falls under the minimum
@@ -66,6 +68,7 @@ export const HandoffSummary = ({
   substitutes = [],
   storeTotal,
   unpricedCount = 0,
+  onOpen,
 }: HandoffSummaryProps): ReactElement => (
   <div role='status' className='flex flex-col gap-3 rounded-lg border border-primary/40 p-3'>
     <p className='text-text'>
@@ -76,6 +79,7 @@ export const HandoffSummary = ({
     )}
     <a
       href={url}
+      onClick={onOpen}
       target='_blank'
       rel='noopener noreferrer'
       className='self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary/90'

@@ -16,7 +16,7 @@ import type {
   UnavailableOptions,
 } from '@/libs/recipes'
 
-import { Button } from '@/components/atoms'
+import { Button, TrackEvent } from '@/components/atoms'
 import {
   FILTER_FIELD_CLASS,
   FilterSelect,
@@ -371,6 +371,9 @@ export const FilterBar = ({
 
   return (
     <>
+      {filters.goal && (
+        <TrackEvent event='goal_view' properties={{ goal: filters.goal }} />
+      )}
       {sheetOpen && (
         <button
           type='button'

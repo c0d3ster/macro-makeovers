@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 
 import type { BasketCatalog } from '@/libs/basket'
 
+import { track } from '@/libs/analytics'
 import {
   compareToWritten,
   computeBasket,
@@ -156,13 +157,14 @@ export const BasketView = ({ catalog, recipes }: BasketViewProps): ReactElement 
             </p>
             <button
               type='button'
-              onClick={() =>
+              onClick={() => {
                 add(
                   suggestion.slug,
                   undefined,
                   findBasketRecipe(catalog, suggestion.slug)?.servings ?? 1
                 )
-              }
+                track('basket_add', { slug: suggestion.slug, placement: 'suggestion' })
+              }}
               className='cursor-pointer rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary hover:text-on-primary'
             >
               Add it

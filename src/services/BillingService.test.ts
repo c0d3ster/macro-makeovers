@@ -6,6 +6,10 @@ import type { EmailService } from '@/services/EmailService'
 
 import { BillingService } from './BillingService'
 
+const trackServer = vi.hoisted(() => vi.fn())
+
+vi.mock('@/libs/analytics/trackServer', () => ({ trackServer }))
+
 const WEBHOOK_SECRET = 'whsec_test_secret'
 const NOW = new Date()
 
@@ -103,6 +107,38 @@ describe('BillingService.handleWebhook', () => {
       expect.objectContaining({ id: 'evt_1' }),
       expect.any(Function)
     )
+  })
+
+  it('counts a new member, then the cancellation they ask for', async () => {
+    const { stripe, service, repository, retrieve } = setup()
+    vi.spyOn(service as never, 'sendEmail').mockResolvedValue(undefined as never)
+    const deliver = () => service.handleWebhook(checkoutPayload, signed(stripe, checkoutPayload))
+
+    await deliver()
+
+    expect(trackServer.mock.calls).toEqual([['subscription_active', {}]])
+
+    trackServer.mockClear()
+    repository.once.mockImplementation(async (_event, work) => ({
+      result: await work({
+        findStripeRow: vi.fn().mockResolvedValue(row()),
+        saveStripeRow: vi.fn(),
+      }),
+    }))
+    const active = await stripe.subscriptions.retrieve('sub_1')
+    retrieve.mockResolvedValue({ ...active, cancel_at_period_end: true })
+    await deliver()
+
+    expect(trackServer.mock.calls).toEqual([['subscription_canceled', {}]])
+  })
+
+  it('counts nothing when Stripe delivers an event again', async () => {
+    const { stripe, service, repository } = setup()
+    repository.once.mockResolvedValue(undefined as never)
+
+    await service.handleWebhook(checkoutPayload, signed(stripe, checkoutPayload))
+
+    expect(trackServer).not.toHaveBeenCalled()
   })
 
   it('rejects a bad signature without touching the database', async () => {

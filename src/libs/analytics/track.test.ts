@@ -15,7 +15,6 @@ describe('funnel events', () => {
   it('lists the PRD 05 phase 1 funnel in order', () => {
     expect(FUNNEL_EVENTS).toEqual([
       'visit',
-      'recipe_view',
       'sign_up',
       'profile_completed',
       'plan_created',
@@ -63,10 +62,10 @@ describe('track', () => {
   })
 
   it('sends the event name and its properties to Vercel', () => {
-    track('recipe_view', { slug: 'smash-burgers' })
+    track('goal_view', { goal: 'fat-loss' })
 
-    expect(vercelTrack).toHaveBeenCalledWith('recipe_view', {
-      slug: 'smash-burgers',
+    expect(vercelTrack).toHaveBeenCalledWith('goal_view', {
+      goal: 'fat-loss',
     })
   })
 
@@ -87,6 +86,29 @@ describe('track', () => {
       slug: 'tacos',
       placement: 'card',
     })
+  })
+
+  it('queues what is sent before <Analytics /> has mounted', () => {
+    delete window.va
+    delete window.vaq
+    vi.mocked(vercelTrack).mockImplementation((name, data) => {
+      window.va?.('event', { name, data })
+    })
+
+    track('visit', { source: 'reddit', path: '/' })
+
+    expect(window.vaq).toEqual([
+      ['event', { name: 'visit', data: { source: 'reddit', path: '/' } }],
+    ])
+  })
+
+  it('leaves the queue alone once Vercel has made it', () => {
+    const va = vi.fn()
+    window.va = va
+
+    track('email_confirmed')
+
+    expect(window.va).toBe(va)
   })
 
   it('never throws when Vercel fails', () => {
